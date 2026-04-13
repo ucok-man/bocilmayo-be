@@ -20,6 +20,7 @@ type UserModeler interface {
 	GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error)
 	GetOneForToken(scope Scope, tokenValue string) (*User, error)
 	UpdateOne(user *User) error
+	DeleteOneSoft(id int64) error
 }
 
 type TokenModeler interface {

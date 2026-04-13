@@ -179,3 +179,28 @@ returning updated_at, version`
 
 	return nil
 }
+
+func (m UserModel) DeleteOneSoft(id int64) error {
+	query := `update users
+set is_active = false, updated_at = now(), version = version + 1
+where id = $1 and is_active = true`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}

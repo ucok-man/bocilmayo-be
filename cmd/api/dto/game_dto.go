@@ -21,10 +21,6 @@ type DashboardCreateGameDTO struct {
 	GameGenreIDs    []int64 `json:"game_genre_ids" validate:"dive,required"`
 }
 
-type DashboardRemoveGameImageDTO struct {
-	URL string `json:"url" validate:"required,url"`
-}
-
 type CommonGetAllGamesQueryDTO struct {
 	Search        string `query:"search" validate:"omitempty,max=255"`
 	Page          *int   `query:"page" validate:"omitempty,min=1"`

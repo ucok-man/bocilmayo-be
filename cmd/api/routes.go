@@ -31,6 +31,14 @@ func (app *application) routes() http.Handler {
 
 	// Health Routes
 	v1.GET("/healthcheck", app.healthcheckHandler)
+
+	{
+		// Common routes
+		common := v1.Group("")
+		common.POST("/assets/images", app.commonUploadImageHandler)
+		common.DELETE("/assets/images", app.commonRemoveImageHandler)
+	}
+
 	{
 		// front public routes
 		frontPublic := v1.Group("")
@@ -82,13 +90,17 @@ func (app *application) routes() http.Handler {
 		}
 
 		{
+			// Users routes
+			dashboardPrivate.PATCH("/user", app.dashboardPatchUserHandler)
+			dashboardPrivate.DELETE("/users/:id", app.dashboardRemoveUserHandler)
+		}
+
+		{
 			// Games routes
 			dashboardPrivate.GET("/games", app.commonGetAllGamesHandler)
 			dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
 			dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
 			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
-			dashboardPrivate.POST("/games/images", app.dashboardUploadGameImageHandler)
-			dashboardPrivate.DELETE("/games/images", app.dashboardRemoveGameImageHandler)
 		}
 	}
 
