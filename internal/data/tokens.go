@@ -43,7 +43,7 @@ func (m TokenModel) NewOTPToken(userID int64, ttl time.Duration, scope Scope) (*
 		Scope:  scope,
 	}
 
-	err = m.Insert(token)
+	err = m.InsertOne(token)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +64,7 @@ func (m TokenModel) NewRandomToken(userID int64, ttl time.Duration, scope Scope)
 		Scope:  scope,
 	}
 
-	err = m.Insert(token)
+	err = m.InsertOne(token)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (m TokenModel) NewRandomToken(userID int64, ttl time.Duration, scope Scope)
 	return token, nil
 }
 
-func (m TokenModel) Insert(token *Token) error {
+func (m TokenModel) InsertOne(token *Token) error {
 	query := `insert into tokens (user_id, value, expiry, scope) values ($1, $2, $3, $4) returning id, created_at`
 
 	args := []any{token.UserID, token.Value, token.Expiry, token.Scope}
@@ -109,7 +109,7 @@ func (m TokenModel) GetOneForUser(scope Scope, userID int64, tokenValue string) 
 	return &token, nil
 }
 
-func (m TokenModel) DeleteAllForUser(scope Scope, userID int64) error {
+func (m TokenModel) DeleteManyForUser(scope Scope, userID int64) error {
 	query := `delete from tokens where user_id = $1 and scope = $2`
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -119,7 +119,7 @@ func (m TokenModel) DeleteAllForUser(scope Scope, userID int64) error {
 	return err
 }
 
-func (m TokenModel) GetAllForUser(scope Scope, userID int64) ([]*Token, error) {
+func (m TokenModel) GetManyForUser(scope Scope, userID int64) ([]*Token, error) {
 	query := `select id, user_id, value, expiry, scope, created_at from tokens where user_id = $1 and scope = $2 and expiry > now()`
 
 	var tokens []*Token

@@ -89,7 +89,7 @@ func (m UserModel) GetOneByUsername(username string) (*User, error) {
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetAllForUser(user.ID)
+	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +119,7 @@ func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, 
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetAllForUser(user.ID)
+	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error)
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetAllForUser(user.ID)
+	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
 	if err != nil {
 		return nil, err
 	}

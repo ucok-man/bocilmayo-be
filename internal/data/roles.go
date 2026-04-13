@@ -28,7 +28,7 @@ type RoleModel struct {
 	models *Models
 }
 
-func (m RoleModel) GetAllForUser(userId int64) ([]Role, error) {
+func (m RoleModel) GetManyForUser(userId int64) ([]Role, error) {
 	query := `
 	select r.id, r.created_at, r.updated_at, r.version, r.is_active, r.name, r.description
 	from roles r
@@ -70,7 +70,7 @@ func (m RoleModel) GetAllForUser(userId int64) ([]Role, error) {
 	return roles, nil
 }
 
-func (m RoleModel) AssignForUser(userID int64, roleName RoleType) error {
+func (m RoleModel) AssignOneForUser(userID int64, roleName RoleType) error {
 	// Verify role exists first to give a clear error instead of a constraint violation.
 	var roleID int64
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -86,4 +86,38 @@ func (m RoleModel) AssignForUser(userID int64, roleName RoleType) error {
 
 	_, err = m.db.ExecContext(ctx, `insert into user_role_mappings (user_id, role_id) values ($1, $2)`, userID, roleID)
 	return err
+}
+
+func (m RoleModel) ReplaceManyForUser(userID int64, roleNames []RoleType) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, `delete from user_role_mappings where user_id = $1`, userID); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	for _, roleName := range roleNames {
+		var roleID int64
+		err = tx.QueryRowContext(ctx, `select id from roles where name = $1`, roleName).Scan(&roleID)
+		if err != nil {
+			tx.Rollback()
+			if err == sql.ErrNoRows {
+				return ErrRecordNotFound
+			}
+			return err
+		}
+
+		if _, err := tx.ExecContext(ctx, `insert into user_role_mappings (user_id, role_id) values ($1, $2)`, userID, roleID); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

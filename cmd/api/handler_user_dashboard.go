@@ -22,7 +22,7 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
-	if input.Username == nil && input.Image == nil && input.PhoneNumber == nil && input.CountryCode == nil && input.Password == nil {
+	if input.Username == nil && input.Image == nil && input.PhoneNumber == nil && input.CountryCode == nil && input.Password == nil && input.Roles == nil {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
@@ -41,6 +41,22 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	if input.Password != nil {
 		if err := user.SetPassword(*input.Password); err != nil {
 			return app.ErrInternalServer(err, "[dashboardPatchUserHandler] failed to hash password", ctx.Request())
+		}
+	}
+
+	if input.Roles != nil {
+		roles := make([]data.RoleType, 0, len(*input.Roles))
+		for _, role := range *input.Roles {
+			roles = append(roles, data.RoleType(role))
+		}
+
+		if err := app.models.Roles.ReplaceManyForUser(user.ID, roles); err != nil {
+			switch {
+			case errors.Is(err, data.ErrRecordNotFound):
+				return app.ErrFailedValidation(envelope{"roles": "one or more roles not found"})
+			default:
+				return app.ErrInternalServer(err, "[dashboardPatchUserHandler] failed to update roles", ctx.Request())
+			}
 		}
 	}
 

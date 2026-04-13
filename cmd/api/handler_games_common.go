@@ -49,8 +49,22 @@ func (app *application) commonGetAllGamesHandler(ctx *echo.Context) error {
 			Value:    *input.IsActive,
 		})
 	}
+	if input.GameCategoryID != nil {
+		filters = append(filters, data.Filter{
+			Field:    "game_category_id",
+			Operator: "=",
+			Value:    *input.GameCategoryID,
+		})
+	}
+	if input.GameGenreID != nil {
+		filters = append(filters, data.Filter{
+			Field:    "game_genre_id",
+			Operator: "=",
+			Value:    *input.GameGenreID,
+		})
+	}
 
-	games, metadata, err := app.models.Games.GetAll(data.QueryOptions{
+	games, metadata, err := app.models.Games.GetMany(data.QueryOptions{
 		Search: strings.TrimSpace(input.Search),
 		Pagination: data.Pagination{
 			Page:     page,
@@ -88,12 +102,12 @@ func (app *application) commonGetOneGameHandler(ctx *echo.Context) error {
 		}
 	}
 
-	game.GameCategories, err = app.models.GameCategories.GetAllForGame(game.ID)
+	game.GameCategories, err = app.models.GameCategories.GetManyForGame(game.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[commonGetOneGameHandler] failed to get game categories", ctx.Request())
 	}
 
-	game.GameGenres, err = app.models.GameGenres.GetAllForGame(game.ID)
+	game.GameGenres, err = app.models.GameGenres.GetManyForGame(game.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[commonGetOneGameHandler] failed to get game genres", ctx.Request())
 	}

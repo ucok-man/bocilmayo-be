@@ -71,7 +71,7 @@ func seedSuperadminOnly() {
 	if err := models.Users.InsertOne(user); err != nil {
 		log.Fatalf("failed to insert superadmin user: %v", err)
 	}
-	if err := models.Roles.AssignForUser(user.ID, data.RoleSuperAdmin); err != nil {
+	if err := models.Roles.AssignOneForUser(user.ID, data.RoleSuperAdmin); err != nil {
 		log.Fatalf("failed to assign superadmin role: %v", err)
 	}
 	fmt.Printf("Superadmin user berhasil dibuat:\n  id: %d\n  username: %s\n  phone: +%s%s\n", user.ID, user.Username, countryCode, phone)
@@ -99,7 +99,7 @@ func seedAll() {
 	if err := models.Users.InsertOne(user); err != nil {
 		log.Fatalf("failed to insert superadmin user: %v", err)
 	}
-	if err := models.Roles.AssignForUser(user.ID, data.RoleSuperAdmin); err != nil {
+	if err := models.Roles.AssignOneForUser(user.ID, data.RoleSuperAdmin); err != nil {
 		log.Fatalf("failed to assign superadmin role: %v", err)
 	}
 	fmt.Printf("Seed selesai. Superadmin user:\n  id: %d\n  username: %s\n  phone: +%s%s\n", user.ID, user.Username, countryCode, phone)

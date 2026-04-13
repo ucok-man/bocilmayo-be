@@ -187,12 +187,12 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 		}
 	}
 
-	game.GameCategories, err = app.models.GameCategories.GetAllForGame(game.ID)
+	game.GameCategories, err = app.models.GameCategories.GetManyForGame(game.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to load categories", ctx.Request())
 	}
 
-	game.GameGenres, err = app.models.GameGenres.GetAllForGame(game.ID)
+	game.GameGenres, err = app.models.GameGenres.GetManyForGame(game.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to load genres", ctx.Request())
 	}

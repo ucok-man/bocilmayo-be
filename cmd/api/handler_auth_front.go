@@ -64,7 +64,7 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 		}
 	}
 
-	if err := app.models.Roles.AssignForUser(user.ID, data.RoleUser); err != nil {
+	if err := app.models.Roles.AssignOneForUser(user.ID, data.RoleUser); err != nil {
 		return app.ErrInternalServer(err, "[frontSignUpHandler] failed to assign role for user", ctx.Request())
 	}
 
@@ -120,7 +120,7 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 		return app.ErrInvalidOTPCode()
 	}
 
-	err = app.models.Tokens.DeleteAllForUser(data.ScopeOTPActivation, dto.UserID)
+	err = app.models.Tokens.DeleteManyForUser(data.ScopeOTPActivation, dto.UserID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to delete OTP tokens for user", ctx.Request())
 	}
@@ -250,7 +250,7 @@ func (app *application) frontResetPasswordHandler(ctx *echo.Context) error {
 		return app.ErrInternalServer(err, "[frontResetPasswordHandler] failed to update user password", ctx.Request())
 	}
 
-	err = app.models.Tokens.DeleteAllForUser(data.ScopePasswordReset, user.ID)
+	err = app.models.Tokens.DeleteManyForUser(data.ScopePasswordReset, user.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontResetPasswordHandler] failed to delete password reset tokens for user", ctx.Request())
 	}

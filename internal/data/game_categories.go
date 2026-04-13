@@ -38,7 +38,7 @@ func (m GameCategoryModel) InsertOne(category *GameCategory) error {
 	return nil
 }
 
-func (m GameCategoryModel) GetAllForGame(gameId int64) ([]GameCategory, error) {
+func (m GameCategoryModel) GetManyForGame(gameId int64) ([]GameCategory, error) {
 	query := `
 	select gc.id, gc.created_at, gc.updated_at, gc.is_active, gc.version, gc.name, gc.description
 	from game_categories gc

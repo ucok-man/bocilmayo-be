@@ -72,7 +72,7 @@ func (app *application) signinHelper(ctx *echo.Context, permission data.Permissi
 func (app *application) signOutHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 
-	err := app.models.Tokens.DeleteAllForUser(data.ScopeAuthentication, user.ID)
+	err := app.models.Tokens.DeleteManyForUser(data.ScopeAuthentication, user.ID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[signOutHandler] failed to delete authentication tokens for user", ctx.Request())
 	}

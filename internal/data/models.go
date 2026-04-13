@@ -26,10 +26,10 @@ type UserModeler interface {
 type TokenModeler interface {
 	NewOTPToken(userID int64, ttl time.Duration, scope Scope) (*Token, error)
 	NewRandomToken(userID int64, ttl time.Duration, scope Scope) (*Token, error)
-	Insert(token *Token) error
-	DeleteAllForUser(scope Scope, userID int64) error
+	InsertOne(token *Token) error
+	DeleteManyForUser(scope Scope, userID int64) error
 	GetOneForUser(scope Scope, userID int64, tokenValue string) (*Token, error)
-	GetAllForUser(scope Scope, userID int64) ([]*Token, error)
+	GetManyForUser(scope Scope, userID int64) ([]*Token, error)
 }
 
 type PermissionModeler interface {
@@ -37,28 +37,29 @@ type PermissionModeler interface {
 }
 
 type RoleModeler interface {
-	GetAllForUser(userId int64) ([]Role, error)
-	AssignForUser(userId int64, roleName RoleType) error
+	GetManyForUser(userId int64) ([]Role, error)
+	AssignOneForUser(userId int64, roleName RoleType) error
+	ReplaceManyForUser(userID int64, roleNames []RoleType) error
 }
 
 type GameModeler interface {
 	InsertOne(game *Game) error
 	GetOneByID(id int64) (*Game, error)
-	GetAll(params QueryOptions) ([]Game, Metadata, error)
+	GetMany(params QueryOptions) ([]Game, Metadata, error)
 	UpdateOne(game *Game) error
 	DeleteOneSoft(id int64) error
 }
 
 type GameCategoryModeler interface {
 	InsertOne(category *GameCategory) error
-	GetAllForGame(gameID int64) ([]GameCategory, error)
+	GetManyForGame(gameID int64) ([]GameCategory, error)
 	AssignManyForGame(gameID int64, categories []GameCategory) error
 	ReplaceManyForGame(gameID int64, categories []GameCategory) error
 }
 
 type GameGenreModeler interface {
 	InsertOne(genre *GameGenre) error
-	GetAllForGame(gameID int64) ([]GameGenre, error)
+	GetManyForGame(gameID int64) ([]GameGenre, error)
 	AssignManyForGame(gameID int64, genres []GameGenre) error
 	ReplaceManyForGame(gameID int64, genres []GameGenre) error
 }

@@ -38,7 +38,7 @@ func (m GameGenreModel) InsertOne(genre *GameGenre) error {
 	return nil
 }
 
-func (m GameGenreModel) GetAllForGame(gameId int64) ([]GameGenre, error) {
+func (m GameGenreModel) GetManyForGame(gameId int64) ([]GameGenre, error) {
 	query := `
 	select gg.id, gg.created_at, gg.updated_at, gg.is_active, gg.version, gg.name, gg.description
 	from game_genres gg

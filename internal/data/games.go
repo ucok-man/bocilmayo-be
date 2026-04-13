@@ -140,7 +140,7 @@ func (m GameModels) GetOneByID(id int64) (*Game, error) {
 	return &game, nil
 }
 
-var GetAll_AllowedSortFields = map[string]string{
+var GetMany_AllowedSortFields = map[string]string{
 	"created_at":   "created_at",
 	"updated_at":   "updated_at",
 	"name":         "name",
@@ -149,12 +149,12 @@ var GetAll_AllowedSortFields = map[string]string{
 	"orders_count": "orders_count",
 }
 
-func (m GameModels) GetAll(params QueryOptions) ([]Game, Metadata, error) {
+func (m GameModels) GetMany(params QueryOptions) ([]Game, Metadata, error) {
 	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
 	page := pagination.Page
 	pageSize := pagination.PageSize
 
-	resolvedSort := ResolveSort(params.Sort, GetAll_AllowedSortFields, "created_at", "DESC")
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedSortFields, "created_at", "DESC")
 	sortField := resolvedSort.Field
 	sortDirection := resolvedSort.Direction
 
@@ -172,6 +172,24 @@ func (m GameModels) GetAll(params QueryOptions) ([]Game, Metadata, error) {
 		if filter.Field == "is_active" && filter.Operator == "=" {
 			if value, ok := filter.Value.(bool); ok {
 				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "game_category_id" && filter.Operator == "=" {
+			if value, ok := filter.Value.(int64); ok {
+				where.AddClause(
+					fmt.Sprintf("exists (select 1 from game_category_mappings gcm where gcm.game_id = games.id and gcm.category_id = $%d)", where.NextArgPos()),
+					value,
+				)
+			}
+		}
+
+		if filter.Field == "game_genre_id" && filter.Operator == "=" {
+			if value, ok := filter.Value.(int64); ok {
+				where.AddClause(
+					fmt.Sprintf("exists (select 1 from game_genre_mappings ggm where ggm.game_id = games.id and ggm.genre_id = $%d)", where.NextArgPos()),
+					value,
+				)
 			}
 		}
 	}
