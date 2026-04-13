@@ -12,7 +12,20 @@ import (
 )
 
 func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid user id")
+	}
+
+	user, err := app.models.Users.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardPatchUserHandler] failed to get user", ctx.Request())
+		}
+	}
 
 	var input dto.DashboardPatchUserDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -165,6 +178,13 @@ func (app *application) dashboardGetManyUsersHandler(ctx *echo.Context) error {
 	})
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardGetManyUsersHandler] failed to get users", ctx.Request())
+	}
+
+	for _, user := range users {
+		user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+		if err != nil {
+			return app.ErrInternalServer(err, "[dashboardGetManyUsersHandler] failed to get roles for user", ctx.Request())
+		}
 	}
 
 	return ctx.JSON(http.StatusOK, envelope{

@@ -178,6 +178,11 @@ func (app *application) frontRequestOTPHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(envelope{"phone_number": "user with this phone number is already verified"})
 	}
 
+	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to get roles for user", ctx.Request())
+	}
+
 	hasPermission, err := app.models.Permissions.HasPermission(data.PermFrontRequestOTP, user.Roles)
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to check permissions", ctx.Request())

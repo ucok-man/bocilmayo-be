@@ -38,7 +38,7 @@ type PermissionModel struct {
 	models *Models
 }
 
-func (m PermissionModel) HasPermission(target PermissionType, role []Role) (bool, error) {
+func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (bool, error) {
 	query := `
 	select count(*) > 0
 	from permissions p

@@ -59,8 +59,3 @@ drop table if exists users cascade;
 drop table if exists role_permission_mappings cascade;
 drop table if exists permissions cascade;
 drop table if exists roles cascade;
-drop table if exists user_role_mappings cascade;
-drop table if exists users cascade;
-drop table if exists role_permission_mappings cascade;
-drop table if exists permissions cascade;
-drop table if exists roles cascade;

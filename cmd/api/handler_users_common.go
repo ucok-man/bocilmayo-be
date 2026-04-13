@@ -25,5 +25,10 @@ func (app *application) commonGetOneUserHandler(ctx *echo.Context) error {
 		}
 	}
 
+	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[commonGetOneUserHandler] failed to get roles for user", ctx.Request())
+	}
+
 	return ctx.JSON(http.StatusOK, envelope{"user": user})
 }

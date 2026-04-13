@@ -76,6 +76,19 @@ func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 		},
 		Filters: filters,
 	})
+
+	for _, game := range games {
+		game.GameCategories, err = app.models.GameCategories.GetManyForGame(game.ID)
+		if err != nil {
+			return app.ErrInternalServer(err, "[commonGetManyGamesHandler] failed to get game categories", ctx.Request())
+		}
+
+		game.GameGenres, err = app.models.GameGenres.GetManyForGame(game.ID)
+		if err != nil {
+			return app.ErrInternalServer(err, "[commonGetManyGamesHandler] failed to get game genres", ctx.Request())
+		}
+	}
+
 	if err != nil {
 		return app.ErrInternalServer(err, "[commonGetManyGamesHandler] failed to get games", ctx.Request())
 	}

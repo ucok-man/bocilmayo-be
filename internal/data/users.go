@@ -25,7 +25,8 @@ type User struct {
 	PhoneNumber string   `json:"phone_number"`
 	CountryCode string   `json:"country_code"`
 	Verified    bool     `json:"verified"`
-	Roles       []Role   `json:"roles,omitempty"`
+
+	Roles []*Role `json:"roles,omitzero"`
 }
 
 func (u *User) IsAnonymous() bool {
@@ -91,11 +92,6 @@ func (m UserModel) GetOneByID(id int64) (*User, error) {
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
-	if err != nil {
-		return nil, err
-	}
-
 	return &user, nil
 }
 
@@ -121,11 +117,6 @@ func (m UserModel) GetOneByUsername(username string) (*User, error) {
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
-	if err != nil {
-		return nil, err
-	}
-
 	return &user, nil
 }
 
@@ -148,11 +139,6 @@ func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, 
 		if err == sql.ErrNoRows {
 			return nil, ErrRecordNotFound
 		}
-		return nil, err
-	}
-
-	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
-	if err != nil {
 		return nil, err
 	}
 
@@ -182,11 +168,6 @@ func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error)
 		return nil, err
 	}
 
-	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
-	if err != nil {
-		return nil, err
-	}
-
 	return &user, nil
 }
 
@@ -198,7 +179,7 @@ var GetMany_AllowedUserSortFields = map[string]string{
 	"country_code": "country_code",
 }
 
-func (m UserModel) GetMany(params QueryOptions) ([]User, Metadata, error) {
+func (m UserModel) GetMany(params QueryOptions) ([]*User, Metadata, error) {
 	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
 	page := pagination.Page
 	pageSize := pagination.PageSize
@@ -270,7 +251,7 @@ func (m UserModel) GetMany(params QueryOptions) ([]User, Metadata, error) {
 	}
 	defer rows.Close()
 
-	users := make([]User, 0)
+	users := make([]*User, 0)
 	for rows.Next() {
 		var user User
 		err := rows.Scan(
@@ -290,12 +271,7 @@ func (m UserModel) GetMany(params QueryOptions) ([]User, Metadata, error) {
 			return nil, Metadata{}, err
 		}
 
-		user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
-		if err != nil {
-			return nil, Metadata{}, err
-		}
-
-		users = append(users, user)
+		users = append(users, &user)
 	}
 
 	if err := rows.Err(); err != nil {

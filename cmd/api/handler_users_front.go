@@ -1,14 +1,30 @@
 package main
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
+	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
 func (app *application) frontPatchUserHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil {
+		return app.ErrBadRequest("invalid user ID")
+	}
+
+	user, err := app.models.Users.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundResource()
+		default:
+			return app.ErrInternalServer(err, "[frontPatchUserHandler] failed to get user by ID", ctx.Request())
+		}
+	}
 
 	var dto dto.FrontPatchUserDTO
 	if err := ctx.Bind(&dto); err != nil {
@@ -32,7 +48,7 @@ func (app *application) frontPatchUserHandler(ctx *echo.Context) error {
 		user.CountryCode = *dto.CountryCode
 	}
 
-	err := app.models.Users.UpdateOne(user)
+	err = app.models.Users.UpdateOne(user)
 	if err != nil {
 		return app.ErrInternalServer(err, "failed to update user", ctx.Request())
 	}

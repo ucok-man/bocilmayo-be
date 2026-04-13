@@ -20,7 +20,7 @@ type UserModeler interface {
 	GetOneByUsername(username string) (*User, error)
 	GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error)
 	GetOneForToken(scope Scope, tokenValue string) (*User, error)
-	GetMany(params QueryOptions) ([]User, Metadata, error)
+	GetMany(params QueryOptions) ([]*User, Metadata, error)
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
 }
@@ -35,11 +35,11 @@ type TokenModeler interface {
 }
 
 type PermissionModeler interface {
-	HasPermission(target PermissionType, role []Role) (bool, error)
+	HasPermission(target PermissionType, role []*Role) (bool, error)
 }
 
 type RoleModeler interface {
-	GetManyForUser(userId int64) ([]Role, error)
+	GetManyForUser(userId int64) ([]*Role, error)
 	AssignOneForUser(userId int64, roleName RoleType) error
 	ReplaceManyForUser(userID int64, roleNames []RoleType) error
 }
@@ -47,23 +47,23 @@ type RoleModeler interface {
 type GameModeler interface {
 	InsertOne(game *Game) error
 	GetOneByID(id int64) (*Game, error)
-	GetMany(params QueryOptions) ([]Game, Metadata, error)
+	GetMany(params QueryOptions) ([]*Game, Metadata, error)
 	UpdateOne(game *Game) error
 	DeleteOneSoft(id int64) error
 }
 
 type GameCategoryModeler interface {
 	InsertOne(category *GameCategory) error
-	GetManyForGame(gameID int64) ([]GameCategory, error)
-	AssignManyForGame(gameID int64, categories []GameCategory) error
-	ReplaceManyForGame(gameID int64, categories []GameCategory) error
+	GetManyForGame(gameID int64) ([]*GameCategory, error)
+	AssignManyForGame(gameID int64, categories []*GameCategory) error
+	ReplaceManyForGame(gameID int64, categories []*GameCategory) error
 }
 
 type GameGenreModeler interface {
 	InsertOne(genre *GameGenre) error
-	GetManyForGame(gameID int64) ([]GameGenre, error)
-	AssignManyForGame(gameID int64, genres []GameGenre) error
-	ReplaceManyForGame(gameID int64, genres []GameGenre) error
+	GetManyForGame(gameID int64) ([]*GameGenre, error)
+	AssignManyForGame(gameID int64, genres []*GameGenre) error
+	ReplaceManyForGame(gameID int64, genres []*GameGenre) error
 }
 
 type Models struct {

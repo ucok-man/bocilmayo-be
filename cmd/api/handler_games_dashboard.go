@@ -65,9 +65,9 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 
 	// Assign categories
 	if len(input.GameCategoryIDs) > 0 {
-		categories := make([]data.GameCategory, len(input.GameCategoryIDs))
+		categories := make([]*data.GameCategory, len(input.GameCategoryIDs))
 		for i, id := range input.GameCategoryIDs {
-			categories[i] = data.GameCategory{ID: id}
+			categories[i] = &data.GameCategory{ID: id}
 		}
 		if err := app.models.GameCategories.AssignManyForGame(game.ID, categories); err != nil {
 			return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to assign categories", ctx.Request())
@@ -76,13 +76,24 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 
 	// Assign genres
 	if len(input.GameGenreIDs) > 0 {
-		genres := make([]data.GameGenre, len(input.GameGenreIDs))
+		genres := make([]*data.GameGenre, len(input.GameGenreIDs))
 		for i, id := range input.GameGenreIDs {
-			genres[i] = data.GameGenre{ID: id}
+			genres[i] = &data.GameGenre{ID: id}
 		}
 		if err := app.models.GameGenres.AssignManyForGame(game.ID, genres); err != nil {
 			return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to assign genres", ctx.Request())
 		}
+	}
+
+	var err error
+	game.GameCategories, err = app.models.GameCategories.GetManyForGame(game.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to load categories", ctx.Request())
+	}
+
+	game.GameGenres, err = app.models.GameGenres.GetManyForGame(game.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to load genres", ctx.Request())
 	}
 
 	return ctx.JSON(http.StatusCreated, envelope{"game": game})
@@ -168,9 +179,9 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 	}
 
 	if input.GameCategoryIDs != nil {
-		categories := make([]data.GameCategory, len(*input.GameCategoryIDs))
+		categories := make([]*data.GameCategory, len(*input.GameCategoryIDs))
 		for i, categoryID := range *input.GameCategoryIDs {
-			categories[i] = data.GameCategory{ID: categoryID}
+			categories[i] = &data.GameCategory{ID: categoryID}
 		}
 		if err := app.models.GameCategories.ReplaceManyForGame(game.ID, categories); err != nil {
 			return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to replace categories", ctx.Request())
@@ -178,9 +189,9 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 	}
 
 	if input.GameGenreIDs != nil {
-		genres := make([]data.GameGenre, len(*input.GameGenreIDs))
+		genres := make([]*data.GameGenre, len(*input.GameGenreIDs))
 		for i, genreID := range *input.GameGenreIDs {
-			genres[i] = data.GameGenre{ID: genreID}
+			genres[i] = &data.GameGenre{ID: genreID}
 		}
 		if err := app.models.GameGenres.ReplaceManyForGame(game.ID, genres); err != nil {
 			return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to replace genres", ctx.Request())

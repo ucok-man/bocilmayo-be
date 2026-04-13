@@ -63,7 +63,7 @@ func (app *application) routes() http.Handler {
 
 		{
 			// Users routes
-			frontPrivate.PATCH("/user", app.frontPatchUserHandler)
+			frontPrivate.PATCH("/user/:id", app.frontPatchUserHandler)
 		}
 
 		{

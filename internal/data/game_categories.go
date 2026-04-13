@@ -15,6 +15,8 @@ type GameCategory struct {
 
 	Name        string `json:"name"`
 	Description string `json:"description"`
+
+	Games []*Game `json:"games,omitzero"`
 }
 
 type GameCategoryModel struct {
@@ -38,14 +40,14 @@ func (m GameCategoryModel) InsertOne(category *GameCategory) error {
 	return nil
 }
 
-func (m GameCategoryModel) GetManyForGame(gameId int64) ([]GameCategory, error) {
+func (m GameCategoryModel) GetManyForGame(gameId int64) ([]*GameCategory, error) {
 	query := `
 	select gc.id, gc.created_at, gc.updated_at, gc.is_active, gc.version, gc.name, gc.description
 	from game_categories gc
 	join game_category_mappings gcm on gcm.category_id = gc.id
 	where gcm.game_id = $1`
 
-	var categories []GameCategory
+	var categories []*GameCategory
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -70,7 +72,7 @@ func (m GameCategoryModel) GetManyForGame(gameId int64) ([]GameCategory, error) 
 		if err != nil {
 			return nil, err
 		}
-		categories = append(categories, category)
+		categories = append(categories, &category)
 	}
 
 	if err = rows.Err(); err != nil {
@@ -80,7 +82,7 @@ func (m GameCategoryModel) GetManyForGame(gameId int64) ([]GameCategory, error) 
 	return categories, nil
 }
 
-func (m GameCategoryModel) AssignManyForGame(gameID int64, categories []GameCategory) error {
+func (m GameCategoryModel) AssignManyForGame(gameID int64, categories []*GameCategory) error {
 	query := `insert into game_category_mappings (game_id, category_id) values ($1, $2)`
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -92,6 +94,9 @@ func (m GameCategoryModel) AssignManyForGame(gameID int64, categories []GameCate
 	}
 
 	for _, category := range categories {
+		if category == nil {
+			continue
+		}
 		_, err := tx.ExecContext(ctx, query, gameID, category.ID)
 		if err != nil {
 			tx.Rollback()
@@ -102,7 +107,7 @@ func (m GameCategoryModel) AssignManyForGame(gameID int64, categories []GameCate
 	return tx.Commit()
 }
 
-func (m GameCategoryModel) ReplaceManyForGame(gameID int64, categories []GameCategory) error {
+func (m GameCategoryModel) ReplaceManyForGame(gameID int64, categories []*GameCategory) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -122,6 +127,9 @@ func (m GameCategoryModel) ReplaceManyForGame(gameID int64, categories []GameCat
 
 	query := `insert into game_category_mappings (game_id, category_id) values ($1, $2)`
 	for _, category := range categories {
+		if category == nil {
+			continue
+		}
 		if _, err := tx.ExecContext(ctx, query, gameID, category.ID); err != nil {
 			tx.Rollback()
 			return err

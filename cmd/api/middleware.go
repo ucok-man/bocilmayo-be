@@ -85,6 +85,11 @@ func (app *application) withCheckAuthentication() echo.MiddlewareFunc {
 				}
 			}
 
+			user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+			if err != nil {
+				return app.ErrInternalServer(err, "[withAuthentication] failed to get roles for user", ctx.Request())
+			}
+
 			app.contextSetUser(ctx, user)
 			return next(ctx)
 		}

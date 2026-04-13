@@ -55,8 +55,8 @@ type Game struct {
 	OrdersCount     int64         `json:"orders_count"`
 	TargetFields    []TargetField `json:"target_fields"`
 
-	GameCategories []GameCategory `json:"game_categories,omitempty"`
-	GameGenres     []GameGenre    `json:"game_genres,omitempty"`
+	GameCategories []*GameCategory `json:"game_categories,omitzero"`
+	GameGenres     []*GameGenre    `json:"game_genres,omitzero"`
 }
 
 type GameModels struct {
@@ -149,7 +149,7 @@ var GetMany_AllowedSortFields = map[string]string{
 	"orders_count": "orders_count",
 }
 
-func (m GameModels) GetMany(params QueryOptions) ([]Game, Metadata, error) {
+func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
 	page := pagination.Page
 	pageSize := pagination.PageSize
@@ -224,7 +224,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]Game, Metadata, error) {
 	}
 	defer rows.Close()
 
-	games := make([]Game, 0)
+	games := make([]*Game, 0)
 	for rows.Next() {
 		var game Game
 		var targetFieldsRaw []byte
@@ -253,7 +253,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]Game, Metadata, error) {
 			return nil, Metadata{}, err
 		}
 
-		games = append(games, game)
+		games = append(games, &game)
 	}
 
 	if err := rows.Err(); err != nil {

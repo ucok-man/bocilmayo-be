@@ -14,13 +14,17 @@ const (
 )
 
 type Role struct {
-	ID          int64     `json:"id"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	Version     int       `json:"version"`
-	IsActive    bool      `json:"is_active"`
-	Name        RoleType  `json:"name"`
-	Description string    `json:"description"`
+	ID        int64     `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int       `json:"version"`
+	IsActive  bool      `json:"is_active"`
+
+	Name        RoleType `json:"name"`
+	Description string   `json:"description"`
+
+	Users       []*User       `json:"users,omitzero"`
+	Permissions []*Permission `json:"permissions,omitzero"`
 }
 
 type RoleModel struct {
@@ -28,14 +32,14 @@ type RoleModel struct {
 	models *Models
 }
 
-func (m RoleModel) GetManyForUser(userId int64) ([]Role, error) {
+func (m RoleModel) GetManyForUser(userId int64) ([]*Role, error) {
 	query := `
 	select r.id, r.created_at, r.updated_at, r.version, r.is_active, r.name, r.description
 	from roles r
 	join user_role_mappings urm on urm.role_id = r.id
 	where urm.user_id = $1`
 
-	var roles []Role
+	var roles []*Role
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -60,7 +64,7 @@ func (m RoleModel) GetManyForUser(userId int64) ([]Role, error) {
 		if err != nil {
 			return nil, err
 		}
-		roles = append(roles, role)
+		roles = append(roles, &role)
 	}
 
 	if err = rows.Err(); err != nil {
