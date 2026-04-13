@@ -1,0 +1,316 @@
+package data
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx"
+)
+
+type TargetFieldType string
+
+const (
+	TargetFieldTypeString TargetFieldType = "input"
+	TargetFieldTypeNumber TargetFieldType = "select"
+)
+
+type TargetFieldValidation string
+
+const (
+	TargetFieldValidationNumberOnly   TargetFieldValidation = "number_only"
+	TargetFieldValidationTextOnly     TargetFieldValidation = "text_only"
+	TargetFieldValidationAlphanumeric TargetFieldValidation = "alphanumeric"
+)
+
+type TargetField struct {
+	Type          TargetFieldType         `json:"type"`
+	Key           string                  `json:"key"`
+	Label         string                  `json:"label"`
+	Instruction   string                  `json:"instruction"`
+	Validations   []TargetFieldValidation `json:"validations"`
+	SelectOptions []struct {
+		Value string `json:"value"`
+		Label string `json:"label"`
+	} `json:"select_options,omitempty"`
+}
+
+type Game struct {
+	ID        int64     `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int       `json:"version"`
+	IsActive  bool      `json:"is_active"`
+
+	Name            string        `json:"name"`
+	Slug            string        `json:"slug"`
+	Provider        string        `json:"provider"`
+	Description     string        `json:"description"`
+	ImageLogo       string        `json:"image_logo"`
+	ImageBackground string        `json:"image_background"`
+	ViewsCount      int64         `json:"views_count"`
+	OrdersCount     int64         `json:"orders_count"`
+	TargetFields    []TargetField `json:"target_fields"`
+
+	GameCategories []GameCategory `json:"game_categories,omitempty"`
+	GameGenres     []GameGenre    `json:"game_genres,omitempty"`
+}
+
+type GameModels struct {
+	db     *sql.DB
+	models *Models
+}
+
+func (m GameModels) InsertOne(game *Game) error {
+	targetFields, err := json.Marshal(game.TargetFields)
+	if err != nil {
+		return err
+	}
+
+	query := `
+		insert into games (name, slug, provider, description, image_logo, image_background, target_fields)
+		values ($1, $2, $3, $4, $5, $6, $7)
+		returning id, created_at, updated_at, is_active, version`
+
+	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err = m.db.QueryRowContext(ctx, query, args...).Scan(
+		&game.ID, &game.CreatedAt, &game.UpdatedAt, &game.IsActive, &game.Version,
+	)
+	if err != nil {
+		if pgErr, ok := err.(pgx.PgError); ok && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "games_slug_key":
+				return ErrDuplicateGameSlug
+			default:
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func (m GameModels) GetOneByID(id int64) (*Game, error) {
+	query := `
+		select id, created_at, updated_at, is_active, version,
+		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields
+		from games
+		where id = $1`
+
+	var game Game
+	var targetFieldsRaw []byte
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, id).Scan(
+		&game.ID,
+		&game.CreatedAt,
+		&game.UpdatedAt,
+		&game.IsActive,
+		&game.Version,
+		&game.Name,
+		&game.Slug,
+		&game.Provider,
+		&game.Description,
+		&game.ImageLogo,
+		&game.ImageBackground,
+		&game.ViewsCount,
+		&game.OrdersCount,
+		&targetFieldsRaw,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
+		return nil, err
+	}
+
+	return &game, nil
+}
+
+var GetAll_AllowedSortFields = map[string]string{
+	"created_at":   "created_at",
+	"updated_at":   "updated_at",
+	"name":         "name",
+	"provider":     "provider",
+	"views_count":  "views_count",
+	"orders_count": "orders_count",
+}
+
+func (m GameModels) GetAll(params QueryOptions) ([]Game, Metadata, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetAll_AllowedSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"name", "provider", "slug", "description"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	countQuery := fmt.Sprintf("select count(*) from games where %s", whereClause)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var totalRecords int
+	if err := m.db.QueryRowContext(ctx, countQuery, args...).Scan(&totalRecords); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	offset := (page - 1) * pageSize
+	dataQuery := fmt.Sprintf(`
+		select id, created_at, updated_at, is_active, version,
+		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields
+		from games
+		where %s
+		order by %s %s
+		limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
+
+	dataArgs := append(args, pageSize, offset)
+	rows, err := m.db.QueryContext(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, Metadata{}, err
+	}
+	defer rows.Close()
+
+	games := make([]Game, 0)
+	for rows.Next() {
+		var game Game
+		var targetFieldsRaw []byte
+
+		err := rows.Scan(
+			&game.ID,
+			&game.CreatedAt,
+			&game.UpdatedAt,
+			&game.IsActive,
+			&game.Version,
+			&game.Name,
+			&game.Slug,
+			&game.Provider,
+			&game.Description,
+			&game.ImageLogo,
+			&game.ImageBackground,
+			&game.ViewsCount,
+			&game.OrdersCount,
+			&targetFieldsRaw,
+		)
+		if err != nil {
+			return nil, Metadata{}, err
+		}
+
+		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
+			return nil, Metadata{}, err
+		}
+
+		games = append(games, game)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	metadata := calculateMetadata(totalRecords, page, pageSize)
+	return games, metadata, nil
+}
+
+func (m GameModels) UpdateOne(game *Game) error {
+	targetFields, err := json.Marshal(game.TargetFields)
+	if err != nil {
+		return err
+	}
+
+	query := `update games
+	set name = $1,
+		slug = $2,
+		provider = $3,
+		description = $4,
+		image_logo = $5,
+		image_background = $6,
+		target_fields = $7,
+		updated_at = now(),
+		version = version + 1
+	where id = $8 and version = $9
+	returning updated_at, version`
+
+	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields, game.ID, game.Version}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err = m.db.QueryRowContext(ctx, query, args...).Scan(&game.UpdatedAt, &game.Version)
+	if err != nil {
+		if pgErr, ok := err.(pgx.PgError); ok && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "games_slug_key":
+				return ErrDuplicateGameSlug
+			}
+		}
+		if err == sql.ErrNoRows {
+			return ErrEditConflict
+		}
+		return err
+	}
+
+	return nil
+}
+
+func (m GameModels) DeleteOneSoft(id int64) error {
+	query := `update games 
+	set 
+		is_active = false, 
+		updated_at = now(), 
+		version = version + 1 
+	where id = $1 and is_active = true`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}

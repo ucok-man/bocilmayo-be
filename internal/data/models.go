@@ -1,0 +1,85 @@
+package data
+
+import (
+	"database/sql"
+	"errors"
+	"time"
+)
+
+var (
+	ErrRecordNotFound       = errors.New("record not found")
+	ErrEditConflict         = errors.New("edit conflict")
+	ErrDuplicateUsername    = errors.New("duplicate username")
+	ErrDuplicatePhoneNumber = errors.New("duplicate phone number")
+	ErrDuplicateGameSlug    = errors.New("duplicate game slug")
+)
+
+type UserModeler interface {
+	InsertOne(user *User) error
+	GetOneByUsername(username string) (*User, error)
+	GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error)
+	GetOneForToken(scope Scope, tokenValue string) (*User, error)
+	UpdateOne(user *User) error
+}
+
+type TokenModeler interface {
+	NewOTPToken(userID int64, ttl time.Duration, scope Scope) (*Token, error)
+	NewRandomToken(userID int64, ttl time.Duration, scope Scope) (*Token, error)
+	Insert(token *Token) error
+	DeleteAllForUser(scope Scope, userID int64) error
+	GetOneForUser(scope Scope, userID int64, tokenValue string) (*Token, error)
+	GetAllForUser(scope Scope, userID int64) ([]*Token, error)
+}
+
+type PermissionModeler interface {
+	HasPermission(target PermissionType, role []Role) (bool, error)
+}
+
+type RoleModeler interface {
+	GetAllForUser(userId int64) ([]Role, error)
+	AssignForUser(userId int64, roleName RoleType) error
+}
+
+type GameModeler interface {
+	InsertOne(game *Game) error
+	GetOneByID(id int64) (*Game, error)
+	GetAll(params QueryOptions) ([]Game, Metadata, error)
+	UpdateOne(game *Game) error
+	DeleteOneSoft(id int64) error
+}
+
+type GameCategoryModeler interface {
+	InsertOne(category *GameCategory) error
+	GetAllForGame(gameID int64) ([]GameCategory, error)
+	AssignManyForGame(gameID int64, categories []GameCategory) error
+	ReplaceManyForGame(gameID int64, categories []GameCategory) error
+}
+
+type GameGenreModeler interface {
+	InsertOne(genre *GameGenre) error
+	GetAllForGame(gameID int64) ([]GameGenre, error)
+	AssignManyForGame(gameID int64, genres []GameGenre) error
+	ReplaceManyForGame(gameID int64, genres []GameGenre) error
+}
+
+type Models struct {
+	Users          UserModeler
+	Tokens         TokenModeler
+	Permissions    PermissionModeler
+	Roles          RoleModeler
+	Games          GameModeler
+	GameCategories GameCategoryModeler
+	GameGenres     GameGenreModeler
+}
+
+func NewModels(db *sql.DB) *Models {
+	m := &Models{}
+	m.Users = UserModel{db: db, models: m}
+	m.Tokens = TokenModel{db: db, models: m}
+	m.Permissions = PermissionModel{db: db, models: m}
+	m.Roles = RoleModel{db: db, models: m}
+	m.Games = GameModels{db: db, models: m}
+	m.GameCategories = GameCategoryModel{db: db, models: m}
+	m.GameGenres = GameGenreModel{db: db, models: m}
+	return m
+}
