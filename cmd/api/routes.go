@@ -1,0 +1,96 @@
+package main
+
+import (
+	"net/http"
+
+	"github.com/labstack/echo/v5"
+	"github.com/ucok-man/bocilmayo-backend/internal/serializer"
+	"github.com/ucok-man/bocilmayo-backend/internal/validator"
+)
+
+func (app *application) routes() http.Handler {
+	ec := echo.New()
+	ec.JSONSerializer = serializer.New()
+	ec.Validator = validator.New()
+	ec.HTTPErrorHandler = app.HTTPErrorHandler
+
+	ec.RouteNotFound("/*", func(c *echo.Context) error {
+		return app.ErrNotFoundResource()
+	})
+
+	ec.Use(app.withRecover())
+	ec.Use(app.withCORS())
+	ec.Use(app.withRequestLogger())
+	ec.Use(app.withCheckAuthentication())
+
+	v1 := ec.Group("/api/v1")
+
+	// Swagger Routes
+	v1.FileFS("/swagger.yaml", "docs/swagger.yaml", swaggerFile)
+	v1.GET("/docs", app.serveSwaggerUI)
+
+	// Health Routes
+	v1.GET("/healthcheck", app.healthcheckHandler)
+	{
+		// front public routes
+		frontPublic := v1.Group("")
+		{
+			// Auth routes
+			frontPublic.POST("/signup", app.frontSignUpHandler)
+			frontPublic.POST("/signin", app.frontSignInHandler)
+			frontPublic.POST("/activate-account", app.frontActivateAccountHandler)
+			frontPublic.POST("/request-otp", app.frontRequestOTPHandler)
+			frontPublic.POST("/request-password", app.frontRequestPasswordHandler)
+			frontPublic.POST("/reset-password", app.frontResetPasswordHandler)
+		}
+
+		// front protected routes
+		frontPrivate := v1.Group("")
+		frontPrivate.Use(app.withRequeireAuthentication())
+
+		{
+			// Auth routes
+			frontPrivate.POST("/signout", app.signOutHandler)
+		}
+
+		{
+			// Users routes
+			frontPrivate.PATCH("/user", app.frontPatchUserHandler)
+		}
+
+		{
+			// Games routes
+			frontPrivate.GET("/games", app.commonGetAllGamesHandler)
+			frontPrivate.GET("/games/:id", app.commonGetOneGameHandler)
+		}
+	}
+
+	{
+		// dashboard public routes
+		dashboardPublic := v1.Group("/dashboard")
+		{
+			// Auth routes
+			dashboardPublic.POST("/signin", app.dashboardSignInHandler)
+		}
+
+		// dashboard protected routes
+		dashboardPrivate := v1.Group("/dashboard")
+		dashboardPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
+		{
+			// Auth routes
+			dashboardPrivate.POST("/signout", app.signOutHandler)
+		}
+
+		{
+			// Games routes
+			dashboardPrivate.GET("/games", app.commonGetAllGamesHandler)
+			dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
+			dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
+			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
+			dashboardPrivate.POST("/games/images", app.dashboardUploadGameImageHandler)
+			dashboardPrivate.DELETE("/games/images", app.dashboardRemoveGameImageHandler)
+		}
+	}
+
+	return ec
+}
