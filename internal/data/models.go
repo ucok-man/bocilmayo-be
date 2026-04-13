@@ -16,9 +16,11 @@ var (
 
 type UserModeler interface {
 	InsertOne(user *User) error
+	GetOneByID(id int64) (*User, error)
 	GetOneByUsername(username string) (*User, error)
 	GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error)
 	GetOneForToken(scope Scope, tokenValue string) (*User, error)
+	GetMany(params QueryOptions) ([]User, Metadata, error)
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
 }

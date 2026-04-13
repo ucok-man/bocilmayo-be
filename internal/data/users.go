@@ -3,6 +3,8 @@ package data
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx"
@@ -65,6 +67,36 @@ func (m UserModel) InsertOne(user *User) error {
 	}
 
 	return nil
+}
+
+func (m UserModel) GetOneByID(id int64) (*User, error) {
+	query := `
+	select id, created_at, updated_at, is_active, version,
+	username, password, image, phone_number, country_code, verified
+	from users
+	where id = $1`
+
+	var user User
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, id).Scan(
+		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
+		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &user, nil
 }
 
 func (m UserModel) GetOneByUsername(username string) (*User, error) {
@@ -156,6 +188,122 @@ func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error)
 	}
 
 	return &user, nil
+}
+
+var GetMany_AllowedUserSortFields = map[string]string{
+	"created_at":   "created_at",
+	"updated_at":   "updated_at",
+	"username":     "username",
+	"phone_number": "phone_number",
+	"country_code": "country_code",
+}
+
+func (m UserModel) GetMany(params QueryOptions) ([]User, Metadata, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedUserSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"username", "phone_number", "country_code"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "verified" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("verified = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "role" && filter.Operator == "=" {
+			if value, ok := filter.Value.(string); ok {
+				where.AddClause(
+					fmt.Sprintf("exists (select 1 from user_role_mappings urm join roles r on r.id = urm.role_id where urm.user_id = users.id and r.name = $%d)", where.NextArgPos()),
+					value,
+				)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	countQuery := fmt.Sprintf("select count(*) from users where %s", whereClause)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var totalRecords int
+	if err := m.db.QueryRowContext(ctx, countQuery, args...).Scan(&totalRecords); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	offset := (page - 1) * pageSize
+	dataQuery := fmt.Sprintf(`
+		select id, created_at, updated_at, is_active, version,
+		username, password, image, phone_number, country_code, verified
+		from users
+		where %s
+		order by %s %s
+		limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
+
+	dataArgs := append(args, pageSize, offset)
+	rows, err := m.db.QueryContext(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, Metadata{}, err
+	}
+	defer rows.Close()
+
+	users := make([]User, 0)
+	for rows.Next() {
+		var user User
+		err := rows.Scan(
+			&user.ID,
+			&user.CreatedAt,
+			&user.UpdatedAt,
+			&user.IsActive,
+			&user.Version,
+			&user.Username,
+			&user.Password.hash,
+			&user.Image,
+			&user.PhoneNumber,
+			&user.CountryCode,
+			&user.Verified,
+		)
+		if err != nil {
+			return nil, Metadata{}, err
+		}
+
+		user.Roles, err = m.models.Roles.GetManyForUser(user.ID)
+		if err != nil {
+			return nil, Metadata{}, err
+		}
+
+		users = append(users, user)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	metadata := calculateMetadata(totalRecords, page, pageSize)
+	return users, metadata, nil
 }
 
 func (m UserModel) UpdateOne(user *User) error {

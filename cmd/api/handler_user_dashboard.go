@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/labstack/echo/v5"
 	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
@@ -76,7 +77,7 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "User updated successfully"})
 }
 
-func (app *application) dashboardRemoveUserHandler(ctx *echo.Context) error {
+func (app *application) dashboardDeleteUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
 		return app.ErrBadRequest("invalid user id")
@@ -88,9 +89,86 @@ func (app *application) dashboardRemoveUserHandler(ctx *echo.Context) error {
 		case errors.Is(err, data.ErrRecordNotFound):
 			return app.ErrNotFoundRecord()
 		default:
-			return app.ErrInternalServer(err, "[dashboardRemoveUserHandler] failed to remove user", ctx.Request())
+			return app.ErrInternalServer(err, "[dashboardDeleteUserHandler] failed to remove user", ctx.Request())
 		}
 	}
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "User removed successfully"})
+}
+
+func (app *application) dashboardGetManyUsersHandler(ctx *echo.Context) error {
+	var input dto.DashboardGetManyUsersQueryDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	page := 1
+	if input.Page != nil {
+		page = *input.Page
+	}
+
+	pageSize := 10
+	if input.PageSize != nil {
+		pageSize = *input.PageSize
+	}
+
+	sortField := "created_at"
+	if input.SortField != "" {
+		sortField = input.SortField
+	}
+
+	sortDirection := "desc"
+	if input.SortDirection != "" {
+		sortDirection = input.SortDirection
+	}
+
+	filters := make([]data.Filter, 0)
+	if input.IsActive != nil {
+		filters = append(filters, data.Filter{
+			Field:    "is_active",
+			Operator: "=",
+			Value:    *input.IsActive,
+		})
+	}
+
+	if input.Verified != nil {
+		filters = append(filters, data.Filter{
+			Field:    "verified",
+			Operator: "=",
+			Value:    *input.Verified,
+		})
+	}
+
+	if input.Role != "" {
+		filters = append(filters, data.Filter{
+			Field:    "role",
+			Operator: "=",
+			Value:    input.Role,
+		})
+	}
+
+	users, metadata, err := app.models.Users.GetMany(data.QueryOptions{
+		Search: strings.TrimSpace(input.Search),
+		Pagination: data.Pagination{
+			Page:     page,
+			PageSize: pageSize,
+		},
+		Sort: data.Sort{
+			Field:     sortField,
+			Direction: sortDirection,
+		},
+		Filters: filters,
+	})
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardGetManyUsersHandler] failed to get users", ctx.Request())
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{
+		"users":    users,
+		"metadata": metadata,
+	})
 }

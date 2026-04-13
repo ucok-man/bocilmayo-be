@@ -50,7 +50,7 @@ func (app *application) commonUploadImageHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"url": url})
 }
 
-func (app *application) commonRemoveImageHandler(ctx *echo.Context) error {
+func (app *application) commonDeleteImageHandler(ctx *echo.Context) error {
 	var input dto.CommonRemoveGameImageDTO
 	if err := ctx.Bind(&input); err != nil {
 		return app.ErrBadRequest(err.Error())
@@ -71,7 +71,7 @@ func (app *application) commonRemoveImageHandler(ctx *echo.Context) error {
 	}
 
 	if err := app.storage.Delete(ctx.Request().Context(), key); err != nil {
-		return app.ErrInternalServer(err, "[commonRemoveImageHandler] failed to delete image", ctx.Request())
+		return app.ErrInternalServer(err, "[commonDeleteImageHandler] failed to delete image", ctx.Request())
 	}
 
 	return ctx.NoContent(http.StatusOK)

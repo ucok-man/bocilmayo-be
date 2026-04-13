@@ -36,7 +36,7 @@ func (app *application) routes() http.Handler {
 		// Common routes
 		common := v1.Group("")
 		common.POST("/assets/images", app.commonUploadImageHandler)
-		common.DELETE("/assets/images", app.commonRemoveImageHandler)
+		common.DELETE("/assets/images", app.commonDeleteImageHandler)
 	}
 
 	{
@@ -68,7 +68,7 @@ func (app *application) routes() http.Handler {
 
 		{
 			// Games routes
-			frontPrivate.GET("/games", app.commonGetAllGamesHandler)
+			frontPrivate.GET("/games", app.commonGetManyGamesHandler)
 			frontPrivate.GET("/games/:id", app.commonGetOneGameHandler)
 		}
 	}
@@ -91,13 +91,15 @@ func (app *application) routes() http.Handler {
 
 		{
 			// Users routes
-			dashboardPrivate.PATCH("/user", app.dashboardPatchUserHandler)
-			dashboardPrivate.DELETE("/users/:id", app.dashboardRemoveUserHandler)
+			dashboardPrivate.GET("/users", app.dashboardGetManyUsersHandler)
+			dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)
+			dashboardPrivate.PATCH("/users/:id", app.dashboardPatchUserHandler)
+			dashboardPrivate.DELETE("/users/:id", app.dashboardDeleteUserHandler)
 		}
 
 		{
 			// Games routes
-			dashboardPrivate.GET("/games", app.commonGetAllGamesHandler)
+			dashboardPrivate.GET("/games", app.commonGetManyGamesHandler)
 			dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
 			dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
 			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)

@@ -11,7 +11,7 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
-func (app *application) commonGetAllGamesHandler(ctx *echo.Context) error {
+func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 	var input dto.CommonGetAllGamesQueryDTO
 	if err := ctx.Bind(&input); err != nil {
 		return app.ErrBadRequest(err.Error())
@@ -77,7 +77,7 @@ func (app *application) commonGetAllGamesHandler(ctx *echo.Context) error {
 		Filters: filters,
 	})
 	if err != nil {
-		return app.ErrInternalServer(err, "[commonGetAllGamesHandler] failed to get games", ctx.Request())
+		return app.ErrInternalServer(err, "[commonGetManyGamesHandler] failed to get games", ctx.Request())
 	}
 
 	return ctx.JSON(http.StatusOK, envelope{
