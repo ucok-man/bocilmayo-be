@@ -1,0 +1,381 @@
+basePath: /api/v1
+definitions:
+  dto.FrontSignUpDTO:
+    properties:
+      country_code:
+        maxLength: 3
+        minLength: 1
+        type: string
+      email:
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      phone_number:
+        maxLength: 15
+        minLength: 5
+        type: string
+      username:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - country_code
+    - email
+    - password
+    - phone_number
+    - username
+    type: object
+  dto.SignInDTO:
+    properties:
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      username:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  dto.VerifyOTPDTO:
+    properties:
+      otp_code:
+        type: string
+      user_id:
+        type: integer
+    required:
+    - otp_code
+    - user_id
+    type: object
+  main.swaggerAuthToken:
+    properties:
+      created_at:
+        type: string
+      expiry:
+        type: string
+      id:
+        example: 1
+        type: integer
+      scope:
+        example: authentication
+        type: string
+      user_id:
+        example: 42
+        type: integer
+      value:
+        example: a3f1b2c4...
+        type: string
+    type: object
+  main.swaggerErrorDetail:
+    properties:
+      code:
+        example: Unauthorized
+        type: string
+      details: {}
+      internal_code:
+        example: invalid_auth_token
+        type: string
+      message:
+        example: invalid or missing authentication token
+        type: string
+    type: object
+  main.swaggerErrorEnvelope:
+    properties:
+      error:
+        $ref: '#/definitions/main.swaggerErrorDetail'
+    type: object
+  main.swaggerHealthcheckResponse:
+    properties:
+      status:
+        example: available
+        type: string
+      system_info:
+        $ref: '#/definitions/main.swaggerSystemInfo'
+    type: object
+  main.swaggerMessageResponse:
+    properties:
+      message:
+        example: OTP verified successfully
+        type: string
+    type: object
+  main.swaggerSignInResponse:
+    properties:
+      authentication_token:
+        $ref: '#/definitions/main.swaggerAuthToken'
+      user_id:
+        example: 42
+        type: integer
+    type: object
+  main.swaggerSystemInfo:
+    properties:
+      environment:
+        example: development
+        type: string
+      version:
+        example: 1.0.0
+        type: string
+    type: object
+  main.swaggerUser:
+    properties:
+      country_code:
+        example: "62"
+        type: string
+      created_at:
+        type: string
+      id:
+        example: 1
+        type: integer
+      image:
+        example: ""
+        type: string
+      is_active:
+        example: true
+        type: boolean
+      phone_number:
+        example: "81234567890"
+        type: string
+      updated_at:
+        type: string
+      username:
+        example: john_doe
+        type: string
+      verified:
+        example: false
+        type: boolean
+      version:
+        example: 1
+        type: integer
+    type: object
+  main.swaggerUserResponse:
+    properties:
+      user:
+        $ref: '#/definitions/main.swaggerUser'
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Bocilmayo backend service API
+  title: Bocilmayo API
+  version: "1.0"
+paths:
+  /dashboard/signin:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate as a dashboard user
+      parameters:
+      - description: Sign in payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SignInDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerSignInResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      summary: Sign in (dashboard)
+      tags:
+      - Dashboard
+  /dashboard/signout:
+    post:
+      description: Revoke the current authentication token
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Sign out
+      tags:
+      - Auth
+  /healthcheck:
+    get:
+      description: Returns API availability status and system info
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerHealthcheckResponse'
+      summary: Health check
+      tags:
+      - System
+  /signin:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate as a front-end user
+      parameters:
+      - description: Sign in payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SignInDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerSignInResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      summary: Sign in (front)
+      tags:
+      - Auth
+  /signout:
+    post:
+      description: Revoke the current authentication token
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Sign out
+      tags:
+      - Auth
+  /signup:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user account. Sends OTP to WhatsApp for verification.
+      parameters:
+      - description: Sign up payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrontSignUpDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.swaggerUserResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      summary: Sign up
+      tags:
+      - Auth
+  /verify-otp:
+    post:
+      consumes:
+      - application/json
+      description: Verify OTP code sent to user's WhatsApp number
+      parameters:
+      - description: Verify OTP payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.VerifyOTPDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+      summary: Verify OTP
+      tags:
+      - Auth
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and the token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
