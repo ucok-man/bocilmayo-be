@@ -282,6 +282,53 @@ func (m UserModel) GetMany(params QueryOptions) ([]*User, Metadata, error) {
 	return users, metadata, nil
 }
 
+func (m UserModel) GetManyForRole(roleID int64) ([]*User, error) {
+	query := `
+	select u.id, u.created_at, u.updated_at, u.is_active, u.version,
+	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified
+	from users u
+	join user_role_mappings urm on urm.user_id = u.id
+	where urm.role_id = $1 and u.is_active = true`
+
+	var users []*User
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, roleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var user User
+		err := rows.Scan(
+			&user.ID,
+			&user.CreatedAt,
+			&user.UpdatedAt,
+			&user.IsActive,
+			&user.Version,
+			&user.Username,
+			&user.Password.hash,
+			&user.Image,
+			&user.PhoneNumber,
+			&user.CountryCode,
+			&user.Verified,
+		)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, &user)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
 func (m UserModel) UpdateOne(user *User) error {
 	query := `update users
 set username = $1, password = $2, image = $3, phone_number = $4, country_code = $5, verified = $6, updated_at = now(), version = version + 1

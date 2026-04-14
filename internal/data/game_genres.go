@@ -3,6 +3,8 @@ package data
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 	"time"
 )
 
@@ -22,6 +24,12 @@ type GameGenre struct {
 type GameGenreModel struct {
 	db     *sql.DB
 	models *Models
+}
+
+var GetMany_AllowedGameGenreSortFields = map[string]string{
+	"created_at": "created_at",
+	"updated_at": "updated_at",
+	"name":       "name",
 }
 
 func (m GameGenreModel) InsertOne(genre *GameGenre) error {
@@ -45,7 +53,7 @@ func (m GameGenreModel) GetManyForGame(gameId int64) ([]*GameGenre, error) {
 	select gg.id, gg.created_at, gg.updated_at, gg.is_active, gg.version, gg.name, gg.description
 	from game_genres gg
 	join game_genre_mappings ggm on ggm.genre_id = gg.id
-	where ggm.game_id = $1`
+	where ggm.game_id = $1 and gg.is_active = true`
 
 	var genres []*GameGenre
 
@@ -80,6 +88,105 @@ func (m GameGenreModel) GetManyForGame(gameId int64) ([]*GameGenre, error) {
 	}
 
 	return genres, nil
+}
+
+func (m GameGenreModel) GetMany(params QueryOptions) ([]*GameGenre, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedGameGenreSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"name", "description"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	query := fmt.Sprintf(`
+	select id, created_at, updated_at, is_active, version, name, description
+	from game_genres
+	where %s
+	order by %s %s
+	limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
+
+	var genres []*GameGenre
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	offset := (page - 1) * pageSize
+	dataArgs := append(args, pageSize, offset)
+	rows, err := m.db.QueryContext(ctx, query, dataArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var genre GameGenre
+		err := rows.Scan(
+			&genre.ID,
+			&genre.CreatedAt,
+			&genre.UpdatedAt,
+			&genre.IsActive,
+			&genre.Version,
+			&genre.Name,
+			&genre.Description,
+		)
+		if err != nil {
+			return nil, err
+		}
+		genres = append(genres, &genre)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return genres, nil
+}
+
+func (m GameGenreModel) GetOneByID(id int64) (*GameGenre, error) {
+	query := `select id, created_at, updated_at, version, is_active, name, description from game_genres where id = $1`
+
+	var genre GameGenre
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, id).Scan(
+		&genre.ID,
+		&genre.CreatedAt,
+		&genre.UpdatedAt,
+		&genre.Version,
+		&genre.IsActive,
+		&genre.Name,
+		&genre.Description,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &genre, nil
 }
 
 func (m GameGenreModel) AssignManyForGame(gameID int64, genres []*GameGenre) error {
@@ -137,4 +244,46 @@ func (m GameGenreModel) ReplaceManyForGame(gameID int64, genres []*GameGenre) er
 	}
 
 	return tx.Commit()
+}
+
+func (m GameGenreModel) UpdateOne(genre *GameGenre) error {
+	query := `update game_genres set name = $1, description = $2, is_active = $3, updated_at = now(), version = version + 1 where id = $4 and version = $5 returning updated_at, version`
+
+	args := []any{genre.Name, genre.Description, genre.IsActive, genre.ID, genre.Version}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, args...).Scan(&genre.UpdatedAt, &genre.Version)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return ErrEditConflict
+		}
+		return err
+	}
+
+	return nil
+}
+
+func (m GameGenreModel) DeleteOneSoft(id int64) error {
+	query := `update game_genres set is_active = false, updated_at = now(), version = version + 1 where id = $1 and is_active = true`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
 }

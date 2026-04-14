@@ -31,6 +31,8 @@ type Permission struct {
 	Version     int            `json:"version"`
 	Code        PermissionType `json:"code"`
 	Description string         `json:"description"`
+
+	Roles []*Role `json:"roles,omitzero"`
 }
 
 type PermissionModel struct {
@@ -61,4 +63,45 @@ func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (boo
 	}
 
 	return hasPermission, nil
+}
+
+func (m PermissionModel) GetManyForRole(roleId int64) ([]*Permission, error) {
+	query := `
+	select p.id, p.created_at, p.updated_at, p.version, p.code, p.description
+	from permissions p
+	join role_permission_mappings rpm on rpm.permission_id = p.id
+	where rpm.role_id = $1`
+
+	var permissions []*Permission
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, roleId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var permission Permission
+		err := rows.Scan(
+			&permission.ID,
+			&permission.CreatedAt,
+			&permission.UpdatedAt,
+			&permission.Version,
+			&permission.Code,
+			&permission.Description,
+		)
+		if err != nil {
+			return nil, err
+		}
+		permissions = append(permissions, &permission)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return permissions, nil
 }

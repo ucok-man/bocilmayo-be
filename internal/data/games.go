@@ -57,6 +57,7 @@ type Game struct {
 
 	GameCategories []*GameCategory `json:"game_categories,omitzero"`
 	GameGenres     []*GameGenre    `json:"game_genres,omitzero"`
+	Products       []*Product      `json:"products,omitzero"`
 }
 
 type GameModels struct {
@@ -262,6 +263,118 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 
 	metadata := calculateMetadata(totalRecords, page, pageSize)
 	return games, metadata, nil
+}
+
+func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error) {
+	query := `
+ 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+ 	from games g
+ 	join game_category_mappings gcm on gcm.game_id = g.id
+	where gcm.category_id = $1 and g.is_active = true`
+
+	var games []*Game
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, gameCategoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var game Game
+		var targetFieldsRaw []byte
+
+		err := rows.Scan(
+			&game.ID,
+			&game.CreatedAt,
+			&game.UpdatedAt,
+			&game.IsActive,
+			&game.Version,
+			&game.Name,
+			&game.Slug,
+			&game.Provider,
+			&game.Description,
+			&game.ImageLogo,
+			&game.ImageBackground,
+			&game.ViewsCount,
+			&game.OrdersCount,
+			&targetFieldsRaw,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
+			return nil, err
+		}
+
+		games = append(games, &game)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return games, nil
+}
+
+func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
+	query := `
+ 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+ 	from games g
+ 	join game_genre_mappings ggm on ggm.game_id = g.id
+	where ggm.genre_id = $1 and g.is_active = true`
+
+	var games []*Game
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, gameGenreID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var game Game
+		var targetFieldsRaw []byte
+
+		err := rows.Scan(
+			&game.ID,
+			&game.CreatedAt,
+			&game.UpdatedAt,
+			&game.IsActive,
+			&game.Version,
+			&game.Name,
+			&game.Slug,
+			&game.Provider,
+			&game.Description,
+			&game.ImageLogo,
+			&game.ImageBackground,
+			&game.ViewsCount,
+			&game.OrdersCount,
+			&targetFieldsRaw,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
+			return nil, err
+		}
+
+		games = append(games, &game)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return games, nil
 }
 
 func (m GameModels) UpdateOne(game *Game) error {

@@ -12,6 +12,7 @@ var (
 	ErrDuplicateUsername    = errors.New("duplicate username")
 	ErrDuplicatePhoneNumber = errors.New("duplicate phone number")
 	ErrDuplicateGameSlug    = errors.New("duplicate game slug")
+	ErrNotPermittedToUpdate = errors.New("you do not have permission to update this record")
 )
 
 type UserModeler interface {
@@ -66,14 +67,30 @@ type GameGenreModeler interface {
 	ReplaceManyForGame(gameID int64, genres []*GameGenre) error
 }
 
+type ProductModeler interface {
+	GetOneByID(id int64) (*Product, error)
+	GetMany(params QueryOptions) ([]*Product, Metadata, error)
+}
+
+type ProductCategoryModeler interface {
+	InsertOne(category *ProductCategory) error
+	GetOneByID(id int64) (*ProductCategory, error)
+	GetOneForProduct(productID int64) (*ProductCategory, error)
+	GetMany(params QueryOptions) ([]*ProductCategory, Metadata, error)
+	UpdateOne(category *ProductCategory) error
+	DeleteOneSoft(id int64) error
+}
+
 type Models struct {
-	Users          UserModeler
-	Tokens         TokenModeler
-	Permissions    PermissionModeler
-	Roles          RoleModeler
-	Games          GameModeler
-	GameCategories GameCategoryModeler
-	GameGenres     GameGenreModeler
+	Users             UserModeler
+	Tokens            TokenModeler
+	Permissions       PermissionModeler
+	Roles             RoleModeler
+	Games             GameModeler
+	GameCategories    GameCategoryModeler
+	GameGenres        GameGenreModeler
+	Products          ProductModeler
+	ProductCategories ProductCategoryModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -85,5 +102,7 @@ func NewModels(db *sql.DB) *Models {
 	m.Games = GameModels{db: db, models: m}
 	m.GameCategories = GameCategoryModel{db: db, models: m}
 	m.GameGenres = GameGenreModel{db: db, models: m}
+	m.Products = ProductModel{db: db, models: m}
+	m.ProductCategories = ProductCategoryModel{db: db, models: m}
 	return m
 }

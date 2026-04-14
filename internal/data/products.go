@@ -3,6 +3,8 @@ package data
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 	"time"
 )
 
@@ -29,6 +31,22 @@ type Product struct {
 type ProductModel struct {
 	db     *sql.DB
 	models *Models
+}
+
+func (m ProductModel) InsertOne(product *Product) error {
+	query := `insert into products (name, sku, icon, price_non_member, price_member, provider, game_id, product_category_id) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id, created_at, updated_at, version`
+
+	args := []any{product.Name, product.SKU, product.Icon, product.PriceNonMember, product.PriceMember, product.Provider, product.GameID, product.ProductCategoryID}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, args...).Scan(&product.ID, &product.CreatedAt, &product.UpdatedAt, &product.Version)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (m ProductModel) GetOneByID(id int64) (*Product, error) {
@@ -59,4 +77,270 @@ func (m ProductModel) GetOneByID(id int64) (*Product, error) {
 	}
 
 	return &product, nil
+}
+
+func (m ProductModel) GetOneBySKU(sku string) (*Product, error) {
+	query := `select id, created_at, updated_at, version, is_active, name, sku, icon, price_non_member, price_member, provider, game_id, product_category_id from products where sku = $1`
+
+	var product Product
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, sku).Scan(
+		&product.ID,
+		&product.CreatedAt,
+		&product.UpdatedAt,
+		&product.Version,
+		&product.IsActive,
+		&product.Name,
+		&product.SKU,
+		&product.Icon,
+		&product.PriceNonMember,
+		&product.PriceMember,
+		&product.Provider,
+		&product.GameID,
+		&product.ProductCategoryID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &product, nil
+}
+
+func (m ProductModel) GetManyForGame(gameId int64) ([]*Product, error) {
+	query := `select id, created_at, updated_at, version, is_active, name, sku, icon, price_non_member, price_member, provider, game_id, product_category_id from products where game_id = $1 and is_active = true`
+
+	var products []*Product
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, gameId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var product Product
+		err := rows.Scan(
+			&product.ID,
+			&product.CreatedAt,
+			&product.UpdatedAt,
+			&product.Version,
+			&product.IsActive,
+			&product.Name,
+			&product.SKU,
+			&product.Icon,
+			&product.PriceNonMember,
+			&product.PriceMember,
+			&product.Provider,
+			&product.GameID,
+			&product.ProductCategoryID,
+		)
+		if err != nil {
+			return nil, err
+		}
+		products = append(products, &product)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return products, nil
+}
+
+func (m ProductModel) GetManyForProductCategory(categoryId int64) ([]*Product, error) {
+	query := `select id, created_at, updated_at, version, is_active, name, sku, icon, price_non_member, price_member, provider, game_id, product_category_id from products where product_category_id = $1 and is_active = true`
+
+	var products []*Product
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	rows, err := m.db.QueryContext(ctx, query, categoryId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var product Product
+		err := rows.Scan(
+			&product.ID,
+			&product.CreatedAt,
+			&product.UpdatedAt,
+			&product.Version,
+			&product.IsActive,
+			&product.Name,
+			&product.SKU,
+			&product.Icon,
+			&product.PriceNonMember,
+			&product.PriceMember,
+			&product.Provider,
+			&product.GameID,
+			&product.ProductCategoryID,
+		)
+		if err != nil {
+			return nil, err
+		}
+		products = append(products, &product)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return products, nil
+}
+
+var GetMany_AllowedProductSortFields = map[string]string{
+	"created_at":          "created_at",
+	"updated_at":          "updated_at",
+	"name":                "name",
+	"sku":                 "sku",
+	"provider":            "provider",
+	"price_non_member":    "price_non_member",
+	"price_member":        "price_member",
+	"game_id":             "game_id",
+	"product_category_id": "product_category_id",
+}
+
+func (m ProductModel) GetMany(params QueryOptions) ([]*Product, Metadata, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedProductSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"name", "sku", "provider"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "game_id" && filter.Operator == "=" {
+			if value, ok := filter.Value.(int64); ok {
+				where.AddClause(fmt.Sprintf("game_id = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "product_category_id" && filter.Operator == "=" {
+			if value, ok := filter.Value.(int64); ok {
+				where.AddClause(fmt.Sprintf("product_category_id = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "provider" && filter.Operator == "=" {
+			if value, ok := filter.Value.(string); ok {
+				where.AddClause(fmt.Sprintf("provider = $%d", where.NextArgPos()), value)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	countQuery := fmt.Sprintf("select count(*) from products where %s", whereClause)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var totalRecords int
+	if err := m.db.QueryRowContext(ctx, countQuery, args...).Scan(&totalRecords); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	offset := (page - 1) * pageSize
+	dataQuery := fmt.Sprintf(`
+		select id, created_at, updated_at, version, is_active, name, sku, icon, price_non_member, price_member, provider, game_id, product_category_id
+		from products
+		where %s
+		order by %s %s
+		limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
+
+	dataArgs := append(args, pageSize, offset)
+	rows, err := m.db.QueryContext(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, Metadata{}, err
+	}
+	defer rows.Close()
+
+	products := make([]*Product, 0)
+	for rows.Next() {
+		var product Product
+		err := rows.Scan(
+			&product.ID,
+			&product.CreatedAt,
+			&product.UpdatedAt,
+			&product.Version,
+			&product.IsActive,
+			&product.Name,
+			&product.SKU,
+			&product.Icon,
+			&product.PriceNonMember,
+			&product.PriceMember,
+			&product.Provider,
+			&product.GameID,
+			&product.ProductCategoryID,
+		)
+		if err != nil {
+			return nil, Metadata{}, err
+		}
+
+		products = append(products, &product)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	metadata := calculateMetadata(totalRecords, page, pageSize)
+	return products, metadata, nil
+}
+
+func (m ProductModel) UpdateOne(product *Product) error {
+	query := `update products set name = $1, sku = $2, icon = $3, price_non_member = $4, price_member = $5, provider = $6, game_id = $7, product_category_id = $8, is_active = $9, updated_at = now(), version = version + 1 where id = $10 and version = $11 returning updated_at, version`
+
+	args := []any{product.Name, product.SKU, product.Icon, product.PriceNonMember, product.PriceMember, product.Provider, product.GameID, product.ProductCategoryID, product.IsActive, product.ID, product.Version}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, args...).Scan(&product.UpdatedAt, &product.Version)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return ErrEditConflict
+		}
+		return err
+	}
+
+	return nil
+}
+
+func (m ProductModel) DeleteOneSoft(id int64) error {
+	query := `update products set is_active = false, updated_at = now(), version = version + 1 where id = $1`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	_, err := m.db.ExecContext(ctx, query, id)
+	return err
 }
