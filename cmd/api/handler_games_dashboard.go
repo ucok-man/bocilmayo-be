@@ -65,6 +65,18 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 
 	// Assign categories
 	if len(input.GameCategoryIDs) > 0 {
+		// Validate all category IDs exist
+		for _, id := range input.GameCategoryIDs {
+			_, err := app.models.GameCategories.GetOneByID(id)
+			if err != nil {
+				switch {
+				case errors.Is(err, data.ErrRecordNotFound):
+					return app.ErrFailedValidation(envelope{"game_category_ids": "one or more game categories not found"})
+				default:
+					return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to validate game categories", ctx.Request())
+				}
+			}
+		}
 		categories := make([]*data.GameCategory, len(input.GameCategoryIDs))
 		for i, id := range input.GameCategoryIDs {
 			categories[i] = &data.GameCategory{ID: id}
@@ -76,6 +88,18 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 
 	// Assign genres
 	if len(input.GameGenreIDs) > 0 {
+		// Validate all genre IDs exist
+		for _, id := range input.GameGenreIDs {
+			_, err := app.models.GameGenres.GetOneByID(id)
+			if err != nil {
+				switch {
+				case errors.Is(err, data.ErrRecordNotFound):
+					return app.ErrFailedValidation(envelope{"game_genre_ids": "one or more game genres not found"})
+				default:
+					return app.ErrInternalServer(err, "[dashboardCreateGameHandler] failed to validate game genres", ctx.Request())
+				}
+			}
+		}
 		genres := make([]*data.GameGenre, len(input.GameGenreIDs))
 		for i, id := range input.GameGenreIDs {
 			genres[i] = &data.GameGenre{ID: id}
@@ -179,6 +203,18 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 	}
 
 	if input.GameCategoryIDs != nil {
+		// Validate all category IDs exist
+		for _, id := range *input.GameCategoryIDs {
+			_, err := app.models.GameCategories.GetOneByID(id)
+			if err != nil {
+				switch {
+				case errors.Is(err, data.ErrRecordNotFound):
+					return app.ErrFailedValidation(envelope{"game_category_ids": "one or more game categories not found"})
+				default:
+					return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to validate game categories", ctx.Request())
+				}
+			}
+		}
 		categories := make([]*data.GameCategory, len(*input.GameCategoryIDs))
 		for i, categoryID := range *input.GameCategoryIDs {
 			categories[i] = &data.GameCategory{ID: categoryID}
@@ -189,6 +225,18 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 	}
 
 	if input.GameGenreIDs != nil {
+		// Validate all genre IDs exist
+		for _, id := range *input.GameGenreIDs {
+			_, err := app.models.GameGenres.GetOneByID(id)
+			if err != nil {
+				switch {
+				case errors.Is(err, data.ErrRecordNotFound):
+					return app.ErrFailedValidation(envelope{"game_genre_ids": "one or more game genres not found"})
+				default:
+					return app.ErrInternalServer(err, "[dashboardPatchGameHandler] failed to validate game genres", ctx.Request())
+				}
+			}
+		}
 		genres := make([]*data.GameGenre, len(*input.GameGenreIDs))
 		for i, genreID := range *input.GameGenreIDs {
 			genres[i] = &data.GameGenre{ID: genreID}
