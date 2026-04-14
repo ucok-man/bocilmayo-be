@@ -174,7 +174,8 @@ func (app *application) dashboardGetManyUsersHandler(ctx *echo.Context) error {
 			Field:     sortField,
 			Direction: sortDirection,
 		},
-		Filters: filters,
+		Filters:          filters,
+		BypassPagination: input.BypassPagination != nil && *input.BypassPagination,
 	})
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardGetManyUsersHandler] failed to get users", ctx.Request())

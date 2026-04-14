@@ -141,15 +141,19 @@ func (m ProductCategoryModel) GetMany(params QueryOptions) ([]*ProductCategory, 
 		return nil, Metadata{}, err
 	}
 
-	offset := (page - 1) * pageSize
-	dataQuery := fmt.Sprintf(`
+	baseQuery := fmt.Sprintf(`
 		select id, created_at, updated_at, is_active, version, name, description
 		from product_categories
 		where %s
-		order by %s %s
-		limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
-
-	dataArgs := append(args, pageSize, offset)
+		order by %s %s`, whereClause, sortField, sortDirection)
+	dataQuery := baseQuery
+	dataArgs := args
+	if !params.BypassPagination {
+		dataQuery = fmt.Sprintf(`
+			%s
+			limit $%d offset $%d`, baseQuery, argPos, argPos+1)
+		dataArgs = append(dataArgs, pageSize, (page-1)*pageSize)
+	}
 	rows, err := m.db.QueryContext(ctx, dataQuery, dataArgs...)
 	if err != nil {
 		return nil, Metadata{}, err
@@ -179,7 +183,7 @@ func (m ProductCategoryModel) GetMany(params QueryOptions) ([]*ProductCategory, 
 		return nil, Metadata{}, err
 	}
 
-	metadata := calculateMetadata(totalRecords, page, pageSize)
+	metadata := calculateMetadataForQuery(totalRecords, page, pageSize, params.BypassPagination)
 	return categories, metadata, nil
 }
 

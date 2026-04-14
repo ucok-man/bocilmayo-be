@@ -90,6 +90,21 @@ func (app *application) routes() http.Handler {
 		}
 
 		{
+			// roles routes
+			dashboardPrivate.GET("/roles", app.dashboardGetManyRolesHandler)
+			dashboardPrivate.GET("/roles/:id", app.dashboardGetOneRoleHandler)
+			dashboardPrivate.POST("/roles", app.dashboardCreateRoleHandler)
+			dashboardPrivate.PATCH("/roles/:id", app.dashboardPatchRoleHandler)
+			dashboardPrivate.DELETE("/roles/:id", app.dashboardDeleteRoleHandler)
+		}
+
+		{
+			// permissions routes
+			dashboardPrivate.GET("/permissions", app.dashboardGetManyPermissionsHandler)
+			dashboardPrivate.GET("/permissions/:id", app.dashboardGetOnePermissionHandler)
+		}
+
+		{
 			// Users routes
 			dashboardPrivate.GET("/users", app.dashboardGetManyUsersHandler)
 			dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)

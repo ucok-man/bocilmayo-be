@@ -12,6 +12,7 @@ var (
 	ErrDuplicateUsername    = errors.New("duplicate username")
 	ErrDuplicatePhoneNumber = errors.New("duplicate phone number")
 	ErrDuplicateGameSlug    = errors.New("duplicate game slug")
+	ErrDuplicateRole        = errors.New("duplicate role")
 	ErrNotPermittedToUpdate = errors.New("you do not have permission to update this record")
 )
 
@@ -22,6 +23,7 @@ type UserModeler interface {
 	GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error)
 	GetOneForToken(scope Scope, tokenValue string) (*User, error)
 	GetMany(params QueryOptions) ([]*User, Metadata, error)
+	GetManyForRole(roleID int64) ([]*User, error)
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
 }
@@ -37,10 +39,16 @@ type TokenModeler interface {
 
 type PermissionModeler interface {
 	HasPermission(target PermissionType, role []*Role) (bool, error)
+	GetMany(params QueryOptions) ([]*Permission, error)
+	GetManyForRole(roleId int64) ([]*Permission, error)
+	AssignManyForRole(roleID int64, permissions []*Permission) error
 }
 
 type RoleModeler interface {
+	InsertOne(role *Role) error
+	GetMany(params QueryOptions) ([]*Role, error)
 	GetManyForUser(userId int64) ([]*Role, error)
+	GetOneByID(id int64) (*Role, error)
 	AssignOneForUser(userId int64, roleName RoleType) error
 	ReplaceManyForUser(userID int64, roleNames []RoleType) error
 }

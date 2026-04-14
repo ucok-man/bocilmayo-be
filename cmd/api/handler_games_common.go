@@ -74,7 +74,8 @@ func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 			Field:     sortField,
 			Direction: sortDirection,
 		},
-		Filters: filters,
+		Filters:          filters,
+		BypassPagination: input.BypassPagination != nil && *input.BypassPagination,
 	})
 
 	for _, game := range games {

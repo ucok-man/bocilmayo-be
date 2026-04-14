@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx"
 )
 
 type RoleType string
@@ -156,20 +158,26 @@ func (m RoleModel) GetMany(params QueryOptions) ([]*Role, error) {
 	args := where.Args()
 	argPos := where.NextArgPos()
 
-	query := fmt.Sprintf(`
+	baseQuery := fmt.Sprintf(`
 	select id, created_at, updated_at, version, is_active, name, description
 	from roles
 	where %s
-	order by %s %s
-	limit $%d offset $%d`, whereClause, sortField, sortDirection, argPos, argPos+1)
+	order by %s %s`, whereClause, sortField, sortDirection)
+	query := baseQuery
 
 	var roles []*Role
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	offset := (page - 1) * pageSize
-	dataArgs := append(args, pageSize, offset)
+	dataArgs := args
+	if !params.BypassPagination {
+		query = fmt.Sprintf(`
+		%s
+		limit $%d offset $%d`, baseQuery, argPos, argPos+1)
+		dataArgs = append(dataArgs, pageSize, (page-1)*pageSize)
+	}
+
 	rows, err := m.db.QueryContext(ctx, query, dataArgs...)
 	if err != nil {
 		return nil, err
@@ -264,6 +272,14 @@ func (m RoleModel) InsertOne(role *Role) error {
 
 	err := m.db.QueryRowContext(ctx, query, args...).Scan(&role.ID, &role.CreatedAt, &role.UpdatedAt, &role.Version)
 	if err != nil {
+		if pgErr, ok := err.(pgx.PgError); ok && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "roles_name_key":
+				return ErrDuplicateRole
+			default:
+				return err
+			}
+		}
 		return err
 	}
 

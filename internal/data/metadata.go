@@ -21,3 +21,21 @@ func calculateMetadata(totalRecords, page, pageSize int) Metadata {
 		TotalRecords: totalRecords,
 	}
 }
+
+func calculateMetadataForQuery(totalRecords, page, pageSize int, bypassPagination bool) Metadata {
+	if bypassPagination {
+		if totalRecords == 0 {
+			return Metadata{}
+		}
+
+		return Metadata{
+			CurrentPage:  1,
+			PageSize:     totalRecords,
+			FirstPage:    1,
+			LastPage:     1,
+			TotalRecords: totalRecords,
+		}
+	}
+
+	return calculateMetadata(totalRecords, page, pageSize)
+}

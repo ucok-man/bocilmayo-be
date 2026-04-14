@@ -1,0 +1,178 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/labstack/echo/v5"
+	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
+	"github.com/ucok-man/bocilmayo-backend/internal/data"
+)
+
+func (app *application) dashboardGetOneRoleHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid role id")
+	}
+
+	role, err := app.models.Roles.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardGetOneRoleHandler] failed to get role", ctx.Request())
+		}
+	}
+
+	role.Permissions, err = app.models.Permissions.GetManyForRole(role.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardGetOneRoleHandler] failed to get permissions for role", ctx.Request())
+	}
+
+	// role.Users, err = app.models.Users.GetManyForRole(role.ID)
+	// if err != nil {
+	// 	return app.ErrInternalServer(err, "[dashboardGetOneRoleHandler] failed to get users for role", ctx.Request())
+	// }
+
+	return ctx.JSON(http.StatusOK, envelope{"role": role})
+}
+
+func (app *application) dashboardGetManyRolesHandler(ctx *echo.Context) error {
+	var input dto.DashboardGetManyRolesQueryDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	page := 1
+	if input.Page != nil {
+		page = *input.Page
+	}
+
+	pageSize := 10
+	if input.PageSize != nil {
+		pageSize = *input.PageSize
+	}
+
+	sortField := "created_at"
+	if input.SortField != "" {
+		sortField = input.SortField
+	}
+
+	sortDirection := "desc"
+	if input.SortDirection != "" {
+		sortDirection = input.SortDirection
+	}
+
+	filters := make([]data.Filter, 0)
+	if input.IsActive != nil {
+		filters = append(filters, data.Filter{
+			Field:    "is_active",
+			Operator: "=",
+			Value:    *input.IsActive,
+		})
+	}
+
+	roles, err := app.models.Roles.GetMany(data.QueryOptions{
+		Search: strings.TrimSpace(input.Search),
+		Pagination: data.Pagination{
+			Page:     page,
+			PageSize: pageSize,
+		},
+		Sort: data.Sort{
+			Field:     sortField,
+			Direction: sortDirection,
+		},
+		Filters:          filters,
+		BypassPagination: input.BypassPagination != nil && *input.BypassPagination,
+	})
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardGetManyRolesHandler] failed to get roles", ctx.Request())
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"roles": roles})
+}
+
+func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
+	var input dto.DashboardCreateRoleDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	role := &data.Role{
+		Name:        data.RoleType(input.Name),
+		Description: input.Description,
+	}
+
+	if err := app.models.Roles.InsertOne(role); err != nil {
+		switch {
+		case errors.Is(err, data.ErrDuplicateRole):
+			return app.ErrDuplicateRole()
+		default:
+			return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to create role", ctx.Request())
+		}
+	}
+
+	permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to get permissions", ctx.Request())
+	}
+
+	selectedPermissions, err := app.resolveRolePermissions(input.Permissions, permissions)
+	if err != nil {
+		return err
+	}
+
+	if err := app.models.Permissions.AssignManyForRole(role.ID, selectedPermissions); err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to assign permissions", ctx.Request())
+	}
+
+	role.Permissions = selectedPermissions
+
+	return ctx.JSON(http.StatusCreated, envelope{"role": role})
+}
+
+func (app *application) resolveRolePermissions(requestedCodes []string, allPermissions []*data.Permission) ([]*data.Permission, error) {
+	if len(requestedCodes) == 0 {
+		return allPermissions, nil
+	}
+
+	permissionByCode := make(map[string]*data.Permission, len(allPermissions))
+	for _, permission := range allPermissions {
+		permissionByCode[strings.ToLower(string(permission.Code))] = permission
+	}
+
+	selected := make([]*data.Permission, 0, len(requestedCodes))
+	seen := make(map[string]struct{}, len(requestedCodes))
+
+	for _, rawCode := range requestedCodes {
+		code := strings.ToLower(strings.TrimSpace(rawCode))
+		if code == "" {
+			return nil, app.ErrFailedValidation(envelope{"permissions": "permission code cannot be empty"})
+		}
+
+		if _, exists := seen[code]; exists {
+			continue
+		}
+		seen[code] = struct{}{}
+
+		permission, ok := permissionByCode[code]
+		if !ok {
+			return nil, app.ErrFailedValidation(envelope{"permissions": "one or more permissions not found"})
+		}
+
+		selected = append(selected, permission)
+	}
+
+	return selected, nil
+}

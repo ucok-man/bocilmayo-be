@@ -31,6 +31,7 @@ const (
 	ErrCodeHasNoPermission        InternalCode = "has_no_permission"
 	ErrCodeInvalidOTPCode         InternalCode = "invalid_otp_code"
 	ErrCodeDuplicateGameSlug      InternalCode = "duplicate_game_slug"
+	ErrCodeDuplicateRole          InternalCode = "duplicate_role"
 )
 
 // AppError is a structured error type that carries an HTTP status, internal code, and message.
@@ -220,4 +221,8 @@ func (app *application) ErrInvalidOTPCode() error {
 
 func (app *application) ErrDuplicateGameSlug() error {
 	return newAppError(http.StatusConflict, ErrCodeDuplicateGameSlug, "a game with this name already exists")
+}
+
+func (app *application) ErrDuplicateRole() error {
+	return newAppError(http.StatusConflict, ErrCodeDuplicateRole, "a role with this name already exists")
 }

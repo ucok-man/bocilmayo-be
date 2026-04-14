@@ -3,6 +3,8 @@ package data
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -40,6 +42,12 @@ type PermissionModel struct {
 	models *Models
 }
 
+var GetMany_AllowedPermissionSortFields = map[string]string{
+	"created_at": "created_at",
+	"updated_at": "updated_at",
+	"code":       "code",
+}
+
 func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (bool, error) {
 	query := `
 	select count(*) > 0
@@ -63,6 +71,91 @@ func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (boo
 	}
 
 	return hasPermission, nil
+}
+
+func (m PermissionModel) GetMany(params QueryOptions) ([]*Permission, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedPermissionSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"code", "description"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "code" && filter.Operator == "=" {
+			if value, ok := filter.Value.(string); ok {
+				where.AddClause(fmt.Sprintf("code = $%d", where.NextArgPos()), value)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	baseQuery := fmt.Sprintf(`
+	select id, created_at, updated_at, version, code, description
+	from permissions
+	where %s
+	order by %s %s`, whereClause, sortField, sortDirection)
+	query := baseQuery
+
+	var permissions []*Permission
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	dataArgs := args
+	if !params.BypassPagination {
+		query = fmt.Sprintf(`
+		%s
+		limit $%d offset $%d`, baseQuery, argPos, argPos+1)
+		dataArgs = append(dataArgs, pageSize, (page-1)*pageSize)
+	}
+	rows, err := m.db.QueryContext(ctx, query, dataArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var permission Permission
+		err := rows.Scan(
+			&permission.ID,
+			&permission.CreatedAt,
+			&permission.UpdatedAt,
+			&permission.Version,
+			&permission.Code,
+			&permission.Description,
+		)
+		if err != nil {
+			return nil, err
+		}
+		permissions = append(permissions, &permission)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return permissions, nil
 }
 
 func (m PermissionModel) GetManyForRole(roleId int64) ([]*Permission, error) {
@@ -104,4 +197,31 @@ func (m PermissionModel) GetManyForRole(roleId int64) ([]*Permission, error) {
 	}
 
 	return permissions, nil
+}
+
+func (m PermissionModel) AssignManyForRole(roleID int64, permissions []*Permission) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	if len(permissions) == 0 {
+		return tx.Commit()
+	}
+
+	query := `insert into role_permission_mappings (role_id, permission_id) values ($1, $2)`
+	for _, permission := range permissions {
+		if permission == nil {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, query, roleID, permission.ID); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

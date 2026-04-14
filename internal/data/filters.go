@@ -22,10 +22,11 @@ type Filter struct {
 }
 
 type QueryOptions struct {
-	Search     string
-	Pagination Pagination
-	Sort       Sort
-	Filters    []Filter
+	Search           string
+	Pagination       Pagination
+	Sort             Sort
+	Filters          []Filter
+	BypassPagination bool
 }
 
 func NormalizePagination(input Pagination, defaultPage, defaultPageSize, maxPageSize int) Pagination {
