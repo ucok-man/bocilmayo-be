@@ -15,3 +15,9 @@ type DashboardCreateRoleDTO struct {
 	Description string   `json:"description" validate:"required,max=1000"`
 	Permissions []string `json:"permissions" validate:"omitempty,dive,required,min=1,max=255"`
 }
+
+type DashboardPatchRoleDTO struct {
+	Name        *string   `json:"name" validate:"omitempty,min=3,max=255"`
+	Description *string   `json:"description" validate:"omitempty,max=1000"`
+	Permissions *[]string `json:"permissions" validate:"omitempty,dive,required,min=1,max=255"`
+}

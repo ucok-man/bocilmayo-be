@@ -73,6 +73,32 @@ func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (boo
 	return hasPermission, nil
 }
 
+func (m PermissionModel) GetOneByID(id int64) (*Permission, error) {
+	query := `select id, created_at, updated_at, version, code, description from permissions where id = $1`
+
+	var permission Permission
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, id).Scan(
+		&permission.ID,
+		&permission.CreatedAt,
+		&permission.UpdatedAt,
+		&permission.Version,
+		&permission.Code,
+		&permission.Description,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	return &permission, nil
+}
+
 func (m PermissionModel) GetMany(params QueryOptions) ([]*Permission, error) {
 	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
 	page := pagination.Page
@@ -205,6 +231,38 @@ func (m PermissionModel) AssignManyForRole(roleID int64, permissions []*Permissi
 
 	tx, err := m.db.BeginTx(ctx, nil)
 	if err != nil {
+		return err
+	}
+
+	if len(permissions) == 0 {
+		return tx.Commit()
+	}
+
+	query := `insert into role_permission_mappings (role_id, permission_id) values ($1, $2)`
+	for _, permission := range permissions {
+		if permission == nil {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, query, roleID, permission.ID); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (m PermissionModel) ReplaceManyForRole(roleID int64, permissions []*Permission) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	tx, err := m.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, `delete from role_permission_mappings where role_id = $1`, roleID); err != nil {
+		tx.Rollback()
 		return err
 	}
 

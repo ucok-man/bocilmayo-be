@@ -142,6 +142,95 @@ func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusCreated, envelope{"role": role})
 }
 
+func (app *application) dashboardPatchRoleHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid role id")
+	}
+
+	role, err := app.models.Roles.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to get role", ctx.Request())
+		}
+	}
+
+	var input dto.DashboardPatchRoleDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	if input.Name == nil && input.Description == nil && input.Permissions == nil {
+		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
+	}
+
+	if input.Name != nil {
+		role.Name = data.RoleType(*input.Name)
+	}
+	if input.Description != nil {
+		role.Description = *input.Description
+	}
+
+	if err := app.models.Roles.UpdateOne(role); err != nil {
+		switch {
+		case errors.Is(err, data.ErrDuplicateRole):
+			return app.ErrDuplicateRole()
+		case errors.Is(err, data.ErrEditConflict):
+			return app.ErrEditConflict()
+		case errors.Is(err, data.ErrNotPermittedToUpdate):
+			return app.ErrForbidden(err.Error())
+		default:
+			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to update role", ctx.Request())
+		}
+	}
+
+	if input.Permissions != nil {
+		permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
+		if err != nil {
+			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to get permissions", ctx.Request())
+		}
+
+		selectedPermissions, err := app.resolveRolePermissions(*input.Permissions, permissions)
+		if err != nil {
+			return err
+		}
+
+		if err := app.models.Permissions.ReplaceManyForRole(role.ID, selectedPermissions); err != nil {
+			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to replace permissions", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Role updated successfully"})
+}
+
+func (app *application) dashboardDeleteRoleHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid role id")
+	}
+
+	err = app.models.Roles.DeleteOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		case errors.Is(err, data.ErrNotPermittedToUpdate):
+			return app.ErrForbidden(err.Error())
+		default:
+			return app.ErrInternalServer(err, "[dashboardDeleteRoleHandler] failed to remove role", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Role removed successfully"})
+}
+
 func (app *application) resolveRolePermissions(requestedCodes []string, allPermissions []*data.Permission) ([]*data.Permission, error) {
 	if len(requestedCodes) == 0 {
 		return allPermissions, nil

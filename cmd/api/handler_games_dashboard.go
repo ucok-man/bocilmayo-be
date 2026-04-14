@@ -210,3 +210,22 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 
 	return ctx.JSON(http.StatusOK, envelope{"game": game})
 }
+
+func (app *application) dashboardDeleteGameHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game id")
+	}
+
+	err = app.models.Games.DeleteOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardDeleteGameHandler] failed to remove game", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game removed successfully"})
+}

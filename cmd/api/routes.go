@@ -108,6 +108,7 @@ func (app *application) routes() http.Handler {
 			// Users routes
 			dashboardPrivate.GET("/users", app.dashboardGetManyUsersHandler)
 			dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)
+			dashboardPrivate.POST("/users", app.dashboardCreateUserHandler)
 			dashboardPrivate.PATCH("/users/:id", app.dashboardPatchUserHandler)
 			dashboardPrivate.DELETE("/users/:id", app.dashboardDeleteUserHandler)
 		}
@@ -118,6 +119,7 @@ func (app *application) routes() http.Handler {
 			dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
 			dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
 			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
+			dashboardPrivate.DELETE("/games/:id", app.dashboardDeleteGameHandler)
 		}
 	}
 

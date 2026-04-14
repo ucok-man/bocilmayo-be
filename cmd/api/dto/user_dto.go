@@ -16,6 +16,16 @@ type DashboardPatchUserDTO struct {
 	Roles       *[]string `json:"roles" validate:"omitempty,dive,required,min=1,max=50"`
 }
 
+type DashboardCreateUserDTO struct {
+	Username    string   `json:"username" validate:"required,min=3,max=255"`
+	Image       string   `json:"image" validate:"omitempty,url"`
+	PhoneNumber string   `json:"phone_number" validate:"required,number,min=5,max=15"`
+	CountryCode string   `json:"country_code" validate:"required,number,min=1,max=3"`
+	Password    string   `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
+	Verified    *bool    `json:"verified"`
+	Roles       []string `json:"roles" validate:"required,dive,required,min=1,max=50"`
+}
+
 type DashboardGetManyUsersQueryDTO struct {
 	Search           string `query:"search" validate:"omitempty,max=255"`
 	Page             *int   `query:"page" validate:"omitempty,min=1"`

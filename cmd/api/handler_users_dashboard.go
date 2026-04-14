@@ -11,6 +11,81 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
+	var input dto.DashboardCreateUserDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	user := &data.User{
+		Username:    input.Username,
+		Image:       input.Image,
+		PhoneNumber: input.PhoneNumber,
+		CountryCode: input.CountryCode,
+		Verified:    input.Verified != nil && *input.Verified,
+	}
+
+	if err := user.SetPassword(input.Password); err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateUserHandler] failed to hash password", ctx.Request())
+	}
+
+	if err := app.models.Users.InsertOne(user); err != nil {
+		switch {
+		case errors.Is(err, data.ErrDuplicateUsername):
+			return app.ErrDuplicateUsername()
+		case errors.Is(err, data.ErrDuplicatePhoneNumber):
+			return app.ErrDuplicatePhoneNumber()
+		default:
+			return app.ErrInternalServer(err, "[dashboardCreateUserHandler] failed to insert user", ctx.Request())
+		}
+	}
+
+	roles, err := app.resolveUserRoles(input.Roles)
+	if err != nil {
+		return err
+	}
+
+	if err := app.models.Roles.ReplaceManyForUser(user.ID, roles); err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"roles": "one or more roles not found"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardCreateUserHandler] failed to assign roles", ctx.Request())
+		}
+	}
+
+	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateUserHandler] failed to load roles for user", ctx.Request())
+	}
+
+	return ctx.JSON(http.StatusCreated, envelope{"user": user})
+}
+
+func (app *application) resolveUserRoles(requestedRoles []string) ([]data.RoleType, error) {
+	roles := make([]data.RoleType, 0, len(requestedRoles))
+	seen := make(map[data.RoleType]struct{}, len(requestedRoles))
+
+	for _, rawRole := range requestedRoles {
+		roleName := data.RoleType(strings.ToLower(strings.TrimSpace(rawRole)))
+		if roleName == "" {
+			return nil, app.ErrFailedValidation(envelope{"roles": "role name cannot be empty"})
+		}
+
+		if _, exists := seen[roleName]; exists {
+			continue
+		}
+		seen[roleName] = struct{}{}
+		roles = append(roles, roleName)
+	}
+
+	return roles, nil
+}
+
 func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

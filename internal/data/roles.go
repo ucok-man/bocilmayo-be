@@ -311,6 +311,44 @@ func (m RoleModel) UpdateOne(role *Role) error {
 	return nil
 }
 
+func (m RoleModel) DeleteOneSoft(id int64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var roleName RoleType
+	err := m.db.QueryRowContext(ctx, `select name from roles where id = $1`, id).Scan(&roleName)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return ErrRecordNotFound
+		}
+		return err
+	}
+
+	if slices.Contains(ExcludeRoleUpdate, roleName) {
+		return ErrNotPermittedToUpdate
+	}
+
+	query := `update roles
+	set is_active = false, updated_at = now(), version = version + 1
+	where id = $1 and is_active = true`
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}
+
 func (m RoleModel) AssignOneForUser(userID int64, roleName RoleType) error {
 	// Verify role exists first to give a clear error instead of a constraint violation.
 	var roleID int64

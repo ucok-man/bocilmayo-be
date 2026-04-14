@@ -39,9 +39,11 @@ type TokenModeler interface {
 
 type PermissionModeler interface {
 	HasPermission(target PermissionType, role []*Role) (bool, error)
+	GetOneByID(id int64) (*Permission, error)
 	GetMany(params QueryOptions) ([]*Permission, error)
 	GetManyForRole(roleId int64) ([]*Permission, error)
 	AssignManyForRole(roleID int64, permissions []*Permission) error
+	ReplaceManyForRole(roleID int64, permissions []*Permission) error
 }
 
 type RoleModeler interface {
@@ -49,6 +51,8 @@ type RoleModeler interface {
 	GetMany(params QueryOptions) ([]*Role, error)
 	GetManyForUser(userId int64) ([]*Role, error)
 	GetOneByID(id int64) (*Role, error)
+	UpdateOne(role *Role) error
+	DeleteOneSoft(id int64) error
 	AssignOneForUser(userId int64, roleName RoleType) error
 	ReplaceManyForUser(userID int64, roleNames []RoleType) error
 }
