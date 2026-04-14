@@ -88,8 +88,11 @@ type GameGenreModeler interface {
 }
 
 type ProductModeler interface {
+	InsertOne(product *Product) error
 	GetOneByID(id int64) (*Product, error)
 	GetMany(params QueryOptions) ([]*Product, Metadata, error)
+	UpdateOne(product *Product) error
+	DeleteOneSoft(id int64) error
 }
 
 type ProductCategoryModeler interface {
