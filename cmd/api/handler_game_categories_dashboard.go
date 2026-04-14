@@ -1,0 +1,100 @@
+package main
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/labstack/echo/v5"
+	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
+	"github.com/ucok-man/bocilmayo-backend/internal/data"
+)
+
+func (app *application) dashboardCreateGameCategoryHandler(ctx *echo.Context) error {
+	var input dto.DashboardCreateGameCategoryDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	category := &data.GameCategory{
+		Name:        input.Name,
+		Description: input.Description,
+	}
+
+	if err := app.models.GameCategories.InsertOne(category); err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateGameCategoryHandler] failed to insert game category", ctx.Request())
+	}
+
+	return ctx.JSON(http.StatusCreated, envelope{"game_category": category})
+}
+
+func (app *application) dashboardPatchGameCategoryHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game category id")
+	}
+
+	category, err := app.models.GameCategories.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardPatchGameCategoryHandler] failed to get game category", ctx.Request())
+		}
+	}
+
+	var input dto.DashboardPatchGameCategoryDTO
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	if input.Name == nil && input.Description == nil {
+		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
+	}
+
+	if input.Name != nil {
+		category.Name = *input.Name
+	}
+	if input.Description != nil {
+		category.Description = *input.Description
+	}
+
+	if err := app.models.GameCategories.UpdateOne(category); err != nil {
+		switch {
+		case errors.Is(err, data.ErrEditConflict):
+			return app.ErrEditConflict()
+		default:
+			return app.ErrInternalServer(err, "[dashboardPatchGameCategoryHandler] failed to update game category", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game category updated successfully"})
+}
+
+func (app *application) dashboardDeleteGameCategoryHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game category id")
+	}
+
+	err = app.models.GameCategories.DeleteOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardDeleteGameCategoryHandler] failed to remove game category", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game category removed successfully"})
+}

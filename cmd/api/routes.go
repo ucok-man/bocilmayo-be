@@ -121,6 +121,33 @@ func (app *application) routes() http.Handler {
 			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
 			dashboardPrivate.DELETE("/games/:id", app.dashboardDeleteGameHandler)
 		}
+
+		{
+			// Game Categories routes
+			dashboardPrivate.GET("/game-categories", app.commonGetManyGameCategoriesHandler)
+			dashboardPrivate.GET("/game-categories/:id", app.commonGetOneGameCategoryHandler)
+			dashboardPrivate.POST("/game-categories", app.dashboardCreateGameCategoryHandler)
+			dashboardPrivate.PATCH("/game-categories/:id", app.dashboardPatchGameCategoryHandler)
+			dashboardPrivate.DELETE("/game-categories/:id", app.dashboardDeleteGameCategoryHandler)
+		}
+
+		{
+			// Game Genres routes
+			dashboardPrivate.GET("/game-genres", app.commonGetManyGameGenresHandler)
+			dashboardPrivate.GET("/game-genres/:id", app.commonGetOneGameGenreHandler)
+			dashboardPrivate.POST("/game-genres", app.dashboardCreateGameGenreHandler)
+			dashboardPrivate.PATCH("/game-genres/:id", app.dashboardPatchGameGenreHandler)
+			dashboardPrivate.DELETE("/game-genres/:id", app.dashboardDeleteGameGenreHandler)
+		}
+
+		{
+			// Product Categories routes
+			dashboardPrivate.GET("/product-categories", app.commonGetManyProductCategoriesHandler)
+			dashboardPrivate.GET("/product-categories/:id", app.commonGetOneProductCategoryHandler)
+			dashboardPrivate.POST("/product-categories", app.dashboardCreateProductCategoryHandler)
+			dashboardPrivate.PATCH("/product-categories/:id", app.dashboardPatchProductCategoryHandler)
+			dashboardPrivate.DELETE("/product-categories/:id", app.dashboardDeleteProductCategoryHandler)
+		}
 	}
 
 	return ec

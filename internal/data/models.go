@@ -67,16 +67,24 @@ type GameModeler interface {
 
 type GameCategoryModeler interface {
 	InsertOne(category *GameCategory) error
+	GetOneByID(id int64) (*GameCategory, error)
+	GetMany(params QueryOptions) ([]*GameCategory, error)
 	GetManyForGame(gameID int64) ([]*GameCategory, error)
 	AssignManyForGame(gameID int64, categories []*GameCategory) error
 	ReplaceManyForGame(gameID int64, categories []*GameCategory) error
+	UpdateOne(category *GameCategory) error
+	DeleteOneSoft(id int64) error
 }
 
 type GameGenreModeler interface {
 	InsertOne(genre *GameGenre) error
+	GetOneByID(id int64) (*GameGenre, error)
+	GetMany(params QueryOptions) ([]*GameGenre, error)
 	GetManyForGame(gameID int64) ([]*GameGenre, error)
 	AssignManyForGame(gameID int64, genres []*GameGenre) error
 	ReplaceManyForGame(gameID int64, genres []*GameGenre) error
+	UpdateOne(genre *GameGenre) error
+	DeleteOneSoft(id int64) error
 }
 
 type ProductModeler interface {

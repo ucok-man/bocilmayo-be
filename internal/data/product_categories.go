@@ -66,6 +66,9 @@ func (m ProductCategoryModel) GetOneByID(id int64) (*ProductCategory, error) {
 		&category.Description,
 	)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
 		return nil, err
 	}
 
@@ -207,11 +210,26 @@ func (m ProductCategoryModel) UpdateOne(category *ProductCategory) error {
 }
 
 func (m ProductCategoryModel) DeleteOneSoft(id int64) error {
-	query := `update product_categories set is_active = false, updated_at = now(), version = version + 1 where id = $1`
+	query := `update product_categories
+	set is_active = false, updated_at = now(), version = version + 1
+	where id = $1 and is_active = true`
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	_, err := m.db.ExecContext(ctx, query, id)
-	return err
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
 }

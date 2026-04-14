@@ -188,6 +188,9 @@ func (m GameGenreModel) GetOneByID(id int64) (*GameGenre, error) {
 		&genre.Description,
 	)
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
 		return nil, err
 	}
 
