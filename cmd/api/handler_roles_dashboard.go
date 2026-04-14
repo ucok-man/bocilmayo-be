@@ -109,6 +109,18 @@ func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
+	permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
+	if err != nil {
+		return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to get permissions", ctx.Request())
+	}
+
+	selectedPermissions, err := app.resolveRolePermissions(input.Permissions, permissions)
+	if err != nil {
+		return err
+	}
+
+	selectedPermissionIDs := app.permissionIDsFromPermissions(selectedPermissions)
+
 	role := &data.Role{
 		Name:        data.RoleType(input.Name),
 		Description: input.Description,
@@ -123,17 +135,7 @@ func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
 		}
 	}
 
-	permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
-	if err != nil {
-		return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to get permissions", ctx.Request())
-	}
-
-	selectedPermissions, err := app.resolveRolePermissions(input.Permissions, permissions)
-	if err != nil {
-		return err
-	}
-
-	if err := app.models.Permissions.AssignManyForRole(role.ID, selectedPermissions); err != nil {
+	if err := app.models.Permissions.AssignManyForRole(role.ID, selectedPermissionIDs); err != nil {
 		return app.ErrInternalServer(err, "[dashboardCreateRoleHandler] failed to assign permissions", ctx.Request())
 	}
 
@@ -171,6 +173,21 @@ func (app *application) dashboardPatchRoleHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
+	var selectedPermissionIDs []int64
+	if input.Permissions != nil {
+		permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
+		if err != nil {
+			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to get permissions", ctx.Request())
+		}
+
+		selectedPermissions, err := app.resolveRolePermissions(*input.Permissions, permissions)
+		if err != nil {
+			return err
+		}
+
+		selectedPermissionIDs = app.permissionIDsFromPermissions(selectedPermissions)
+	}
+
 	if input.Name != nil {
 		role.Name = data.RoleType(*input.Name)
 	}
@@ -192,17 +209,7 @@ func (app *application) dashboardPatchRoleHandler(ctx *echo.Context) error {
 	}
 
 	if input.Permissions != nil {
-		permissions, err := app.models.Permissions.GetMany(data.QueryOptions{BypassPagination: true})
-		if err != nil {
-			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to get permissions", ctx.Request())
-		}
-
-		selectedPermissions, err := app.resolveRolePermissions(*input.Permissions, permissions)
-		if err != nil {
-			return err
-		}
-
-		if err := app.models.Permissions.ReplaceManyForRole(role.ID, selectedPermissions); err != nil {
+		if err := app.models.Permissions.ReplaceManyForRole(role.ID, selectedPermissionIDs); err != nil {
 			return app.ErrInternalServer(err, "[dashboardPatchRoleHandler] failed to replace permissions", ctx.Request())
 		}
 	}
@@ -264,4 +271,13 @@ func (app *application) resolveRolePermissions(requestedCodes []string, allPermi
 	}
 
 	return selected, nil
+}
+
+func (app *application) permissionIDsFromPermissions(permissions []*data.Permission) []int64 {
+	permissionIDs := make([]int64, len(permissions))
+	for i, permission := range permissions {
+		permissionIDs[i] = permission.ID
+	}
+
+	return permissionIDs
 }

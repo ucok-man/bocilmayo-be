@@ -21,6 +21,11 @@ func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
+	roleIDs, err := app.resolveUserRoles(input.Roles, ctx)
+	if err != nil {
+		return err
+	}
+
 	user := &data.User{
 		Username:    input.Username,
 		Image:       input.Image,
@@ -44,12 +49,7 @@ func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
 		}
 	}
 
-	roles, err := app.resolveUserRoles(input.Roles)
-	if err != nil {
-		return err
-	}
-
-	if err := app.models.Roles.ReplaceManyForUser(user.ID, roles); err != nil {
+	if err := app.models.Roles.ReplaceManyForUser(user.ID, roleIDs); err != nil {
 		switch {
 		case errors.Is(err, data.ErrRecordNotFound):
 			return app.ErrFailedValidation(envelope{"roles": "one or more roles not found"})
@@ -66,8 +66,8 @@ func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusCreated, envelope{"user": user})
 }
 
-func (app *application) resolveUserRoles(requestedRoles []string) ([]data.RoleType, error) {
-	roles := make([]data.RoleType, 0, len(requestedRoles))
+func (app *application) resolveUserRoles(requestedRoles []string, ctx *echo.Context) ([]int64, error) {
+	roleIDs := make([]int64, 0, len(requestedRoles))
 	seen := make(map[data.RoleType]struct{}, len(requestedRoles))
 
 	for _, rawRole := range requestedRoles {
@@ -80,10 +80,21 @@ func (app *application) resolveUserRoles(requestedRoles []string) ([]data.RoleTy
 			continue
 		}
 		seen[roleName] = struct{}{}
-		roles = append(roles, roleName)
+
+		role, err := app.models.Roles.GetOneByName(roleName)
+		if err != nil {
+			switch {
+			case errors.Is(err, data.ErrRecordNotFound):
+				return nil, app.ErrFailedValidation(envelope{"roles": "one or more roles not found"})
+			default:
+				return nil, app.ErrInternalServer(err, "[resolveUserRoles] failed to validate roles", ctx.Request())
+			}
+		}
+
+		roleIDs = append(roleIDs, role.ID)
 	}
 
-	return roles, nil
+	return roleIDs, nil
 }
 
 func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
@@ -115,6 +126,14 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
+	var roleIDs []int64
+	if input.Roles != nil {
+		roleIDs, err = app.resolveUserRoles(*input.Roles, ctx)
+		if err != nil {
+			return err
+		}
+	}
+
 	if input.Username != nil {
 		user.Username = *input.Username
 	}
@@ -134,12 +153,7 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	}
 
 	if input.Roles != nil {
-		roles := make([]data.RoleType, 0, len(*input.Roles))
-		for _, role := range *input.Roles {
-			roles = append(roles, data.RoleType(role))
-		}
-
-		if err := app.models.Roles.ReplaceManyForUser(user.ID, roles); err != nil {
+		if err := app.models.Roles.ReplaceManyForUser(user.ID, roleIDs); err != nil {
 			switch {
 			case errors.Is(err, data.ErrRecordNotFound):
 				return app.ErrFailedValidation(envelope{"roles": "one or more roles not found"})
