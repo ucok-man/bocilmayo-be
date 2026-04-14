@@ -148,6 +148,15 @@ func (app *application) routes() http.Handler {
 			dashboardPrivate.PATCH("/product-categories/:id", app.dashboardPatchProductCategoryHandler)
 			dashboardPrivate.DELETE("/product-categories/:id", app.dashboardDeleteProductCategoryHandler)
 		}
+
+		{
+			// Products routes
+			dashboardPrivate.GET("/products", app.commonGetManyProductsHandler)
+			dashboardPrivate.GET("/products/:id", app.commonGetOneProductHandler)
+			dashboardPrivate.POST("/products", app.dashboardCreateProductHandler)
+			dashboardPrivate.PATCH("/products/:id", app.dashboardPatchProductHandler)
+			dashboardPrivate.DELETE("/products/:id", app.dashboardDeleteProductHandler)
+		}
 	}
 
 	return ec

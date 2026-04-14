@@ -20,6 +20,17 @@ func (app *application) dashboardCreateProductHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
+	// Validate product category exists
+	_, err := app.models.ProductCategories.GetOneByID(input.ProductCategoryID)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"product_category_id": "product category not found"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardCreateProductHandler] failed to validate product category", ctx.Request())
+		}
+	}
+
 	product := &data.Product{
 		Name:              input.Name,
 		SKU:               input.SKU,
@@ -69,12 +80,19 @@ func (app *application) dashboardPatchProductHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
-	if input.Name != nil {
-		product.Name = *input.Name
+	// Validate product category exists if provided
+	if input.ProductCategoryID != nil {
+		_, err := app.models.ProductCategories.GetOneByID(*input.ProductCategoryID)
+		if err != nil {
+			switch {
+			case errors.Is(err, data.ErrRecordNotFound):
+				return app.ErrFailedValidation(envelope{"product_category_id": "product category not found"})
+			default:
+				return app.ErrInternalServer(err, "[dashboardPatchProductHandler] failed to validate product category", ctx.Request())
+			}
+		}
 	}
-	if input.SKU != nil {
-		product.SKU = *input.SKU
-	}
+
 	if input.Icon != nil {
 		product.Icon = *input.Icon
 	}
