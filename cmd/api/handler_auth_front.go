@@ -64,7 +64,12 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 		}
 	}
 
-	if err := app.models.Roles.AssignOneForUser(user.ID, data.RoleUser); err != nil {
+	userRole, err := app.models.Roles.GetOneByName(data.RoleUser)
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontSignUpHandler] failed to get user role", ctx.Request())
+	}
+
+	if err := app.models.Roles.AssignOneForUser(user.ID, userRole.ID); err != nil {
 		return app.ErrInternalServer(err, "[frontSignUpHandler] failed to assign role for user", ctx.Request())
 	}
 

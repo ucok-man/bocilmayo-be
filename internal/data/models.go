@@ -42,8 +42,8 @@ type PermissionModeler interface {
 	GetOneByID(id int64) (*Permission, error)
 	GetMany(params QueryOptions) ([]*Permission, error)
 	GetManyForRole(roleId int64) ([]*Permission, error)
-	AssignManyForRole(roleID int64, permissions []*Permission) error
-	ReplaceManyForRole(roleID int64, permissions []*Permission) error
+	AssignManyForRole(roleID int64, permissionIDs []int64) error
+	ReplaceManyForRole(roleID int64, permissionIDs []int64) error
 }
 
 type RoleModeler interface {
@@ -51,10 +51,11 @@ type RoleModeler interface {
 	GetMany(params QueryOptions) ([]*Role, error)
 	GetManyForUser(userId int64) ([]*Role, error)
 	GetOneByID(id int64) (*Role, error)
+	GetOneByName(name RoleType) (*Role, error)
 	UpdateOne(role *Role) error
 	DeleteOneSoft(id int64) error
-	AssignOneForUser(userId int64, roleName RoleType) error
-	ReplaceManyForUser(userID int64, roleNames []RoleType) error
+	AssignOneForUser(userId int64, roleID int64) error
+	ReplaceManyForUser(userID int64, roleIDs []int64) error
 }
 
 type GameModeler interface {
@@ -70,8 +71,8 @@ type GameCategoryModeler interface {
 	GetOneByID(id int64) (*GameCategory, error)
 	GetMany(params QueryOptions) ([]*GameCategory, error)
 	GetManyForGame(gameID int64) ([]*GameCategory, error)
-	AssignManyForGame(gameID int64, categories []*GameCategory) error
-	ReplaceManyForGame(gameID int64, categories []*GameCategory) error
+	AssignManyForGame(gameID int64, categoryIDs []int64) error
+	ReplaceManyForGame(gameID int64, categoryIDs []int64) error
 	UpdateOne(category *GameCategory) error
 	DeleteOneSoft(id int64) error
 }
@@ -81,8 +82,8 @@ type GameGenreModeler interface {
 	GetOneByID(id int64) (*GameGenre, error)
 	GetMany(params QueryOptions) ([]*GameGenre, error)
 	GetManyForGame(gameID int64) ([]*GameGenre, error)
-	AssignManyForGame(gameID int64, genres []*GameGenre) error
-	ReplaceManyForGame(gameID int64, genres []*GameGenre) error
+	AssignManyForGame(gameID int64, genreIDs []int64) error
+	ReplaceManyForGame(gameID int64, genreIDs []int64) error
 	UpdateOne(genre *GameGenre) error
 	DeleteOneSoft(id int64) error
 }
@@ -104,6 +105,15 @@ type ProductCategoryModeler interface {
 	DeleteOneSoft(id int64) error
 }
 
+type ProductProviderModeler interface {
+	InsertOne(provider *ProductProvider) error
+	GetOneByID(id int64) (*ProductProvider, error)
+	GetOneForProduct(productID int64) (*ProductProvider, error)
+	GetMany(params QueryOptions) ([]*ProductProvider, Metadata, error)
+	UpdateOne(provider *ProductProvider) error
+	DeleteOneSoft(id int64) error
+}
+
 type Models struct {
 	Users             UserModeler
 	Tokens            TokenModeler
@@ -114,6 +124,7 @@ type Models struct {
 	GameGenres        GameGenreModeler
 	Products          ProductModeler
 	ProductCategories ProductCategoryModeler
+	ProductProviders  ProductProviderModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -127,5 +138,6 @@ func NewModels(db *sql.DB) *Models {
 	m.GameGenres = GameGenreModel{db: db, models: m}
 	m.Products = ProductModel{db: db, models: m}
 	m.ProductCategories = ProductCategoryModel{db: db, models: m}
+	m.ProductProviders = ProductProviderModel{db: db, models: m}
 	return m
 }

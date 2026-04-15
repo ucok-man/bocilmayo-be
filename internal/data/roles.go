@@ -349,25 +349,16 @@ func (m RoleModel) DeleteOneSoft(id int64) error {
 	return nil
 }
 
-func (m RoleModel) AssignOneForUser(userID int64, roleName RoleType) error {
-	// Verify role exists first to give a clear error instead of a constraint violation.
-	var roleID int64
+func (m RoleModel) AssignOneForUser(userID int64, roleId int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	err := m.db.QueryRowContext(ctx, `select id from roles where name = $1`, roleName).Scan(&roleID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return ErrRecordNotFound
-		}
-		return err
-	}
+	_, err := m.db.ExecContext(ctx, `insert into user_role_mappings (user_id, role_id) values ($1, $2)`, userID, roleId)
 
-	_, err = m.db.ExecContext(ctx, `insert into user_role_mappings (user_id, role_id) values ($1, $2)`, userID, roleID)
 	return err
 }
 
-func (m RoleModel) ReplaceManyForUser(userID int64, roleNames []RoleType) error {
+func (m RoleModel) ReplaceManyForUser(userID int64, roleIds []int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -376,23 +367,19 @@ func (m RoleModel) ReplaceManyForUser(userID int64, roleNames []RoleType) error 
 		return err
 	}
 
-	if _, err := tx.ExecContext(ctx, `delete from user_role_mappings where user_id = $1`, userID); err != nil {
+	_, err = tx.ExecContext(ctx, `delete from user_role_mappings where user_id = $1`, userID)
+	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
-	for _, roleName := range roleNames {
-		var roleID int64
-		err = tx.QueryRowContext(ctx, `select id from roles where name = $1`, roleName).Scan(&roleID)
-		if err != nil {
-			tx.Rollback()
-			if err == sql.ErrNoRows {
-				return ErrRecordNotFound
-			}
-			return err
-		}
+	if len(roleIds) == 0 {
+		return tx.Commit()
+	}
 
-		if _, err := tx.ExecContext(ctx, `insert into user_role_mappings (user_id, role_id) values ($1, $2)`, userID, roleID); err != nil {
+	query := `insert into user_role_mappings (user_id, role_id) values ($1, $2)`
+	for _, roleID := range roleIds {
+		if _, err := tx.ExecContext(ctx, query, userID, roleID); err != nil {
 			tx.Rollback()
 			return err
 		}

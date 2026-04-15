@@ -225,7 +225,7 @@ func (m PermissionModel) GetManyForRole(roleId int64) ([]*Permission, error) {
 	return permissions, nil
 }
 
-func (m PermissionModel) AssignManyForRole(roleID int64, permissions []*Permission) error {
+func (m PermissionModel) AssignManyForRole(roleID int64, permissionIds []int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -234,16 +234,13 @@ func (m PermissionModel) AssignManyForRole(roleID int64, permissions []*Permissi
 		return err
 	}
 
-	if len(permissions) == 0 {
+	if len(permissionIds) == 0 {
 		return tx.Commit()
 	}
 
 	query := `insert into role_permission_mappings (role_id, permission_id) values ($1, $2)`
-	for _, permission := range permissions {
-		if permission == nil {
-			continue
-		}
-		if _, err := tx.ExecContext(ctx, query, roleID, permission.ID); err != nil {
+	for _, permissionID := range permissionIds {
+		if _, err := tx.ExecContext(ctx, query, roleID, permissionID); err != nil {
 			tx.Rollback()
 			return err
 		}
@@ -252,7 +249,7 @@ func (m PermissionModel) AssignManyForRole(roleID int64, permissions []*Permissi
 	return tx.Commit()
 }
 
-func (m PermissionModel) ReplaceManyForRole(roleID int64, permissions []*Permission) error {
+func (m PermissionModel) ReplaceManyForRole(roleID int64, permissionIds []int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -266,16 +263,13 @@ func (m PermissionModel) ReplaceManyForRole(roleID int64, permissions []*Permiss
 		return err
 	}
 
-	if len(permissions) == 0 {
+	if len(permissionIds) == 0 {
 		return tx.Commit()
 	}
 
 	query := `insert into role_permission_mappings (role_id, permission_id) values ($1, $2)`
-	for _, permission := range permissions {
-		if permission == nil {
-			continue
-		}
-		if _, err := tx.ExecContext(ctx, query, roleID, permission.ID); err != nil {
+	for _, permissionID := range permissionIds {
+		if _, err := tx.ExecContext(ctx, query, roleID, permissionID); err != nil {
 			tx.Rollback()
 			return err
 		}

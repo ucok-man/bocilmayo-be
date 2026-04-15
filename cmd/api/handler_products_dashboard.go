@@ -31,13 +31,24 @@ func (app *application) dashboardCreateProductHandler(ctx *echo.Context) error {
 		}
 	}
 
+	// Validate product provider exists
+	_, err = app.models.ProductProviders.GetOneByID(input.ProviderID)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"provider_id": "product provider not found"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardCreateProductHandler] failed to validate product provider", ctx.Request())
+		}
+	}
+
 	product := &data.Product{
 		Name:              input.Name,
 		SKU:               input.SKU,
 		Icon:              input.Icon,
 		PriceNonMember:    input.PriceNonMember,
 		PriceMember:       input.PriceMember,
-		Provider:          input.Provider,
+		ProviderID:        input.ProviderID,
 		GameID:            input.GameID,
 		ProductCategoryID: input.ProductCategoryID,
 	}
@@ -76,7 +87,7 @@ func (app *application) dashboardPatchProductHandler(ctx *echo.Context) error {
 
 	if input.Name == nil && input.SKU == nil && input.Icon == nil &&
 		input.PriceNonMember == nil && input.PriceMember == nil &&
-		input.Provider == nil && input.GameID == nil && input.ProductCategoryID == nil {
+		input.ProviderID == nil && input.GameID == nil && input.ProductCategoryID == nil {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
@@ -93,6 +104,19 @@ func (app *application) dashboardPatchProductHandler(ctx *echo.Context) error {
 		}
 	}
 
+	// Validate product provider exists if provided
+	if input.ProviderID != nil {
+		_, err := app.models.ProductProviders.GetOneByID(*input.ProviderID)
+		if err != nil {
+			switch {
+			case errors.Is(err, data.ErrRecordNotFound):
+				return app.ErrFailedValidation(envelope{"provider_id": "product provider not found"})
+			default:
+				return app.ErrInternalServer(err, "[dashboardPatchProductHandler] failed to validate product provider", ctx.Request())
+			}
+		}
+	}
+
 	if input.Icon != nil {
 		product.Icon = *input.Icon
 	}
@@ -102,8 +126,8 @@ func (app *application) dashboardPatchProductHandler(ctx *echo.Context) error {
 	if input.PriceMember != nil {
 		product.PriceMember = *input.PriceMember
 	}
-	if input.Provider != nil {
-		product.Provider = *input.Provider
+	if input.ProviderID != nil {
+		product.ProviderID = *input.ProviderID
 	}
 	if input.GameID != nil {
 		product.GameID = *input.GameID

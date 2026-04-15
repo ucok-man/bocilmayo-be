@@ -26,12 +26,6 @@ type ProductCategoryModel struct {
 	models *Models
 }
 
-var GetMany_AllowedProductCategorySortFields = map[string]string{
-	"created_at": "created_at",
-	"updated_at": "updated_at",
-	"name":       "name",
-}
-
 func (m ProductCategoryModel) InsertOne(category *ProductCategory) error {
 	query := `insert into product_categories (name, description) values ($1, $2) returning id, created_at, updated_at, version`
 
@@ -101,6 +95,12 @@ func (m ProductCategoryModel) GetOneForProduct(productId int64) (*ProductCategor
 	}
 
 	return &category, nil
+}
+
+var GetMany_AllowedProductCategorySortFields = map[string]string{
+	"created_at": "created_at",
+	"updated_at": "updated_at",
+	"name":       "name",
 }
 
 func (m ProductCategoryModel) GetMany(params QueryOptions) ([]*ProductCategory, Metadata, error) {

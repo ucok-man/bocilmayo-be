@@ -150,6 +150,15 @@ func (app *application) routes() http.Handler {
 		}
 
 		{
+			// Product Providers routes
+			dashboardPrivate.GET("/product-providers", app.commonGetManyProductProvidersHandler)
+			dashboardPrivate.GET("/product-providers/:id", app.commonGetOneProductProviderHandler)
+			dashboardPrivate.POST("/product-providers", app.dashboardCreateProductProviderHandler)
+			dashboardPrivate.PATCH("/product-providers/:id", app.dashboardPatchProductProviderHandler)
+			dashboardPrivate.DELETE("/product-providers/:id", app.dashboardDeleteProductProviderHandler)
+		}
+
+		{
 			// Products routes
 			dashboardPrivate.GET("/products", app.commonGetManyProductsHandler)
 			dashboardPrivate.GET("/products/:id", app.commonGetOneProductHandler)

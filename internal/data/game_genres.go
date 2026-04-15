@@ -197,7 +197,7 @@ func (m GameGenreModel) GetOneByID(id int64) (*GameGenre, error) {
 	return &genre, nil
 }
 
-func (m GameGenreModel) AssignManyForGame(gameID int64, genres []*GameGenre) error {
+func (m GameGenreModel) AssignManyForGame(gameID int64, genreIds []int64) error {
 	query := `insert into game_genre_mappings (game_id, genre_id) values ($1, $2)`
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -208,11 +208,8 @@ func (m GameGenreModel) AssignManyForGame(gameID int64, genres []*GameGenre) err
 		return err
 	}
 
-	for _, genre := range genres {
-		if genre == nil {
-			continue
-		}
-		_, err := tx.ExecContext(ctx, query, gameID, genre.ID)
+	for _, genreID := range genreIds {
+		_, err := tx.ExecContext(ctx, query, gameID, genreID)
 		if err != nil {
 			tx.Rollback()
 			return err
@@ -222,7 +219,7 @@ func (m GameGenreModel) AssignManyForGame(gameID int64, genres []*GameGenre) err
 	return tx.Commit()
 }
 
-func (m GameGenreModel) ReplaceManyForGame(gameID int64, genres []*GameGenre) error {
+func (m GameGenreModel) ReplaceManyForGame(gameID int64, genreIds []int64) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -236,16 +233,13 @@ func (m GameGenreModel) ReplaceManyForGame(gameID int64, genres []*GameGenre) er
 		return err
 	}
 
-	if len(genres) == 0 {
+	if len(genreIds) == 0 {
 		return tx.Commit()
 	}
 
 	query := `insert into game_genre_mappings (game_id, genre_id) values ($1, $2)`
-	for _, genre := range genres {
-		if genre == nil {
-			continue
-		}
-		if _, err := tx.ExecContext(ctx, query, gameID, genre.ID); err != nil {
+	for _, genreID := range genreIds {
+		if _, err := tx.ExecContext(ctx, query, gameID, genreID); err != nil {
 			tx.Rollback()
 			return err
 		}

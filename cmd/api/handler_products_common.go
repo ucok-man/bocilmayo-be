@@ -56,6 +56,13 @@ func (app *application) commonGetManyProductsHandler(ctx *echo.Context) error {
 			Value:    *input.GameID,
 		})
 	}
+	if input.ProviderID != nil {
+		filters = append(filters, data.Filter{
+			Field:    "provider_id",
+			Operator: "=",
+			Value:    *input.ProviderID,
+		})
+	}
 	if input.ProductCategoryID != nil {
 		filters = append(filters, data.Filter{
 			Field:    "product_category_id",
