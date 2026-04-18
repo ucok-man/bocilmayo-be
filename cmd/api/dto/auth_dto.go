@@ -10,7 +10,8 @@ type FrontSignUpDTO struct {
 
 type SignInDTO struct {
 	Username string `json:"username" validate:"required,min=3,max=255"`
-	Password string `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
+	// Password string `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
+	Password string `json:"password" validate:"required,min=8,max=72"`
 }
 
 type FrontActivateAccountDTO struct {

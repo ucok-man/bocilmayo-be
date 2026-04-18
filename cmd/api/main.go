@@ -6,11 +6,13 @@ import (
 	"log"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
 	_ "github.com/jackc/pgx/stdlib"
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
+	"github.com/ucok-man/bocilmayo-backend/internal/duitku"
 	"github.com/ucok-man/bocilmayo-backend/internal/fonnte"
 	"github.com/ucok-man/bocilmayo-backend/internal/r2storage"
 )
@@ -33,6 +35,7 @@ type application struct {
 	config  Config
 	logger  *slog.Logger
 	models  *data.Models
+	duitku  *duitku.Client
 	fonnte  *fonnte.FonnteClient
 	storage *r2storage.Storage
 	wg      sync.WaitGroup
@@ -64,6 +67,7 @@ func main() {
 		config: cfg,
 		logger: logger,
 		models: data.NewModels(db),
+		duitku: mustNewDuitkuClient(cfg),
 		fonnte: fonnte.New(cfg.Fonnte.Tokens),
 		storage: r2storage.New(r2storage.Config{
 			AccountID:       cfg.R2.AccountID,
@@ -79,6 +83,32 @@ func main() {
 		logger.Error("server has error occurred", "error", err)
 		os.Exit(1)
 	}
+}
+
+func mustNewDuitkuClient(cfg Config) *duitku.Client {
+	client, err := duitku.New(duitku.Config{
+		MerchantCode: cfg.Duitku.MerchantCode,
+		APIKey:       cfg.Duitku.APIKey,
+		BaseURL:      resolveDuitkuBaseURL(cfg),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return client
+}
+
+func resolveDuitkuBaseURL(cfg Config) string {
+	baseURL := strings.TrimSpace(cfg.Duitku.BaseURL)
+	if baseURL != "" {
+		return baseURL
+	}
+
+	if cfg.Env == "production" {
+		return duitku.ProductionBaseURL
+	}
+
+	return duitku.SandboxBaseURL
 }
 
 func openDB(cfg Config) (*sql.DB, error) {

@@ -23,6 +23,7 @@ func (app *application) dashboardCreateGameCategoryHandler(ctx *echo.Context) er
 	category := &data.GameCategory{
 		Name:        input.Name,
 		Description: input.Description,
+		SortOrder:   input.SortOrder,
 	}
 
 	if err := app.models.GameCategories.InsertOne(category); err != nil {
@@ -57,7 +58,7 @@ func (app *application) dashboardPatchGameCategoryHandler(ctx *echo.Context) err
 		return app.ErrFailedValidation(err)
 	}
 
-	if input.Name == nil && input.Description == nil {
+	if input.Name == nil && input.Description == nil && input.SortOrder == nil {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
@@ -66,6 +67,9 @@ func (app *application) dashboardPatchGameCategoryHandler(ctx *echo.Context) err
 	}
 	if input.Description != nil {
 		category.Description = *input.Description
+	}
+	if input.SortOrder != nil {
+		category.SortOrder = *input.SortOrder
 	}
 
 	if err := app.models.GameCategories.UpdateOne(category); err != nil {

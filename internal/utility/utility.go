@@ -40,6 +40,57 @@ func Round2(v float64) float64 {
 	return math.Round(v*100) / 100
 }
 
+// Find returns the first element matching the predicate
+func Find[T any](slice []T, predicate func(T) bool) (T, bool) {
+	for _, v := range slice {
+		if predicate(v) {
+			return v, true
+		}
+	}
+	var zero T
+	return zero, false
+}
+
+// FindAll returns all elements matching the predicate
+func FindAll[T any](slice []T, predicate func(T) bool) []T {
+	var result []T
+	for _, v := range slice {
+		if predicate(v) {
+			result = append(result, v)
+		}
+	}
+	return result
+}
+
+// FindIndex returns the index of the first matching element, or -1
+func FindIndex[T any](slice []T, predicate func(T) bool) int {
+	for i, v := range slice {
+		if predicate(v) {
+			return i
+		}
+	}
+	return -1
+}
+
+// Contains returns true if any element matches the predicate
+func Contains[T any](slice []T, predicate func(T) bool) bool {
+	_, found := Find(slice, predicate)
+	return found
+}
+
+// HasDuplicateBy checks for duplicates based on a key extracted from each element
+func HasDuplicateBy[T any, K comparable](slice []T, keyFn func(T) K) bool {
+	seen := make(map[K]struct{})
+	for _, v := range slice {
+		key := keyFn(v)
+		if _, exists := seen[key]; exists {
+			return true
+		}
+		seen[key] = struct{}{}
+	}
+	return false
+}
+
 var (
 	slugNonAlphanumeric = regexp.MustCompile(`[^a-z0-9\s-]`)
 	slugMultipleSpaces  = regexp.MustCompile(`[\s-]+`)

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
@@ -30,26 +31,12 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 		return err
 	}
 
-	// Build target fields
-	targetFields := make([]data.TargetField, len(input.TargetFields))
-	for i, tf := range input.TargetFields {
-		field := data.TargetField{
-			Type:        data.TargetFieldType(tf.Type),
-			Key:         tf.Key,
-			Label:       tf.Label,
-			Instruction: tf.Instruction,
-		}
-		for _, v := range tf.Validations {
-			field.Validations = append(field.Validations, data.TargetFieldValidation(v))
-		}
-		for _, opt := range tf.SelectOptions {
-			field.SelectOptions = append(field.SelectOptions, struct {
-				Value string `json:"value"`
-				Label string `json:"label"`
-			}{Value: opt.Value, Label: opt.Label})
-		}
-		targetFields[i] = field
+	if err := app.validateDashboardTargetFields(input.TargetFields); err != nil {
+		return err
 	}
+
+	// Build target fields
+	targetFields := app.buildDataTargetFields(input.TargetFields)
 
 	slug := utility.Slugify(input.Name)
 
@@ -154,25 +141,11 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 		game.ImageBackground = *input.ImageBackground
 	}
 	if input.TargetFields != nil {
-		targetFields := make([]data.TargetField, len(*input.TargetFields))
-		for i, tf := range *input.TargetFields {
-			field := data.TargetField{
-				Type:        data.TargetFieldType(tf.Type),
-				Key:         tf.Key,
-				Label:       tf.Label,
-				Instruction: tf.Instruction,
-			}
-			for _, v := range tf.Validations {
-				field.Validations = append(field.Validations, data.TargetFieldValidation(v))
-			}
-			for _, opt := range tf.SelectOptions {
-				field.SelectOptions = append(field.SelectOptions, struct {
-					Value string `json:"value"`
-					Label string `json:"label"`
-				}{Value: opt.Value, Label: opt.Label})
-			}
-			targetFields[i] = field
+		if err := app.validateDashboardTargetFields(*input.TargetFields); err != nil {
+			return err
 		}
+
+		targetFields := app.buildDataTargetFields(*input.TargetFields)
 		game.TargetFields = targetFields
 	}
 
@@ -289,4 +262,70 @@ func (app *application) validateGameGenreIDs(genreIDs []int64, ctx *echo.Context
 	}
 
 	return nil
+}
+
+func (app *application) validateDashboardTargetFields(targetFields []dto.TargetFieldDTO) error {
+	seenIDs := make(map[string]struct{}, len(targetFields))
+
+	for i, tf := range targetFields {
+		fieldPrefix := fmt.Sprintf("target_fields[%d]", i)
+
+		if tf.ID != "" {
+			if _, ok := seenIDs[tf.ID]; ok {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.id must be unique", fieldPrefix)})
+			}
+			seenIDs[tf.ID] = struct{}{}
+		}
+
+		switch data.TargetFieldType(tf.Type) {
+		case data.TargetFieldTypeString:
+			if tf.Validation == "" {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations is required for input type", fieldPrefix)})
+			}
+			if len(tf.SelectOptions) > 0 {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.select_options must be empty for input type", fieldPrefix)})
+			}
+		case data.TargetFieldTypeNumber:
+			if len(tf.SelectOptions) == 0 {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.select_options is required for select type", fieldPrefix)})
+			}
+			if tf.Validation != "" {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations must be empty for select type", fieldPrefix)})
+			}
+		}
+	}
+
+	return nil
+}
+
+func (app *application) buildDataTargetFields(inputTargetFields []dto.TargetFieldDTO) []*data.TargetField {
+	targetFields := make([]*data.TargetField, len(inputTargetFields))
+
+	for i, tf := range inputTargetFields {
+		id := tf.ID
+		if id == "" {
+			id = uuid.New().String()
+		}
+
+		field := data.TargetField{
+			ID:          id,
+			Type:        data.TargetFieldType(tf.Type),
+			Label:       tf.Label,
+			Instruction: tf.Instruction,
+			Sparator:    tf.Sparator,
+			Validation:  data.TargetFieldValidation(tf.Validation),
+			UserValue:   tf.UserValue,
+		}
+
+		for _, opt := range tf.SelectOptions {
+			field.SelectOptions = append(field.SelectOptions, struct {
+				Value string `json:"value"`
+				Label string `json:"label"`
+			}{Value: opt.Value, Label: opt.Label})
+		}
+
+		targetFields[i] = &field
+	}
+
+	return targetFields
 }

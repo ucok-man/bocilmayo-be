@@ -25,7 +25,8 @@ create table game_categories (
     "version" integer not null default 1,
 
     "name" varchar(255) not null unique,
-    "description" text not null
+    "description" text not null,
+    "sort_order" integer not null unique
 );
 
 create table game_category_mappings (

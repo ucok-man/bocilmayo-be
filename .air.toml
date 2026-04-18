@@ -5,7 +5,7 @@ tmp_dir = "tmp"
 [build]
   args_bin = []
   bin = "./tmp/api"
-  cmd = "CGO_ENABLED=0 go build -o ./tmp ./cmd/api/..."
+  cmd = "CGO_ENABLED=0 go build -buildvcs=false -o ./tmp ./cmd/api/..."
   delay = 1000
   exclude_dir = ["assets", "tmp", "vendor", "testdata", "migrations", "bin"]
   exclude_file = ["docker-compose.yml", ".gitignore"]

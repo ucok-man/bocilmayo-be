@@ -27,15 +27,18 @@ const (
 )
 
 type TargetField struct {
-	Type          TargetFieldType         `json:"type"`
-	Key           string                  `json:"key"`
-	Label         string                  `json:"label"`
-	Instruction   string                  `json:"instruction"`
-	Validations   []TargetFieldValidation `json:"validations"`
+	ID            string                `json:"id"` // This is unique uuid v4, genrated from our systems.
+	Type          TargetFieldType       `json:"type"`
+	Label         string                `json:"label"`
+	Instruction   string                `json:"instruction"`
+	Sparator      string                `json:"separator,omitempty"`
+	Validation    TargetFieldValidation `json:"validations"` // diisi hanya jika type adalah input
 	SelectOptions []struct {
 		Value string `json:"value"`
 		Label string `json:"label"`
-	} `json:"select_options,omitempty"`
+	} `json:"select_options,omitempty"` // diisi hanya jika type adalah select
+
+	UserValue string `json:"user_value,omitempty"`
 }
 
 type Game struct {
@@ -45,15 +48,15 @@ type Game struct {
 	Version   int       `json:"version"`
 	IsActive  bool      `json:"is_active"`
 
-	Name            string        `json:"name"`
-	Slug            string        `json:"slug"`
-	Provider        string        `json:"provider"`
-	Description     string        `json:"description"`
-	ImageLogo       string        `json:"image_logo"`
-	ImageBackground string        `json:"image_background"`
-	ViewsCount      int64         `json:"views_count"`
-	OrdersCount     int64         `json:"orders_count"`
-	TargetFields    []TargetField `json:"target_fields"`
+	Name            string         `json:"name"`
+	Slug            string         `json:"slug"`
+	Provider        string         `json:"provider"`
+	Description     string         `json:"description"`
+	ImageLogo       string         `json:"image_logo"`
+	ImageBackground string         `json:"image_background"`
+	ViewsCount      int64          `json:"views_count"`
+	OrdersCount     int64          `json:"orders_count"`
+	TargetFields    []*TargetField `json:"target_fields"`
 
 	GameCategories []*GameCategory `json:"game_categories,omitzero"`
 	GameGenres     []*GameGenre    `json:"game_genres,omitzero"`
@@ -379,6 +382,49 @@ func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 	}
 
 	return games, nil
+}
+
+func (m GameModels) GetOneForProduct(productID int64) (*Game, error) {
+	query := `
+ 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+ 	from games g
+ 	join products p on p.game_id = g.id
+	where p.id = $1 and g.is_active = true`
+
+	var game Game
+	var targetFieldsRaw []byte
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, productID).Scan(
+		&game.ID,
+		&game.CreatedAt,
+		&game.UpdatedAt,
+		&game.IsActive,
+		&game.Version,
+		&game.Name,
+		&game.Slug,
+		&game.Provider,
+		&game.Description,
+		&game.ImageLogo,
+		&game.ImageBackground,
+		&game.ViewsCount,
+		&game.OrdersCount,
+		&targetFieldsRaw,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
+		return nil, err
+	}
+
+	return &game, nil
 }
 
 func (m GameModels) UpdateOne(game *Game) error {

@@ -17,6 +17,7 @@ type GameCategory struct {
 
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	SortOrder   int    `json:"sort_order"`
 
 	Games []*Game `json:"games,omitzero"`
 }
@@ -30,12 +31,13 @@ var GetMany_AllowedGameCategorySortFields = map[string]string{
 	"created_at": "created_at",
 	"updated_at": "updated_at",
 	"name":       "name",
+	"sort_order": "sort_order",
 }
 
 func (m GameCategoryModel) InsertOne(category *GameCategory) error {
-	query := `insert into game_categories (name, description) values ($1, $2) returning id, created_at, updated_at, version`
+	query := `insert into game_categories (name, description, sort_order) values ($1, $2, $3) returning id, created_at, updated_at, version`
 
-	args := []any{category.Name, category.Description}
+	args := []any{category.Name, category.Description, category.SortOrder}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -49,7 +51,7 @@ func (m GameCategoryModel) InsertOne(category *GameCategory) error {
 }
 
 func (m GameCategoryModel) GetOneByID(id int64) (*GameCategory, error) {
-	query := `select id, created_at, updated_at, version, is_active, name, description from game_categories where id = $1`
+	query := `select id, created_at, updated_at, version, is_active, name, description, sort_order from game_categories where id = $1`
 
 	var category GameCategory
 
@@ -64,6 +66,7 @@ func (m GameCategoryModel) GetOneByID(id int64) (*GameCategory, error) {
 		&category.IsActive,
 		&category.Name,
 		&category.Description,
+		&category.SortOrder,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -107,7 +110,7 @@ func (m GameCategoryModel) GetMany(params QueryOptions) ([]*GameCategory, error)
 	argPos := where.NextArgPos()
 
 	baseQuery := fmt.Sprintf(`
-	select id, created_at, updated_at, is_active, version, name, description
+	select id, created_at, updated_at, is_active, version, name, description, sort_order
 	from game_categories
 	where %s
 	order by %s %s`, whereClause, sortField, sortDirection)
@@ -141,6 +144,7 @@ func (m GameCategoryModel) GetMany(params QueryOptions) ([]*GameCategory, error)
 			&category.Version,
 			&category.Name,
 			&category.Description,
+			&category.SortOrder,
 		)
 		if err != nil {
 			return nil, err
@@ -157,7 +161,7 @@ func (m GameCategoryModel) GetMany(params QueryOptions) ([]*GameCategory, error)
 
 func (m GameCategoryModel) GetManyForGame(gameId int64) ([]*GameCategory, error) {
 	query := `
-	select gc.id, gc.created_at, gc.updated_at, gc.is_active, gc.version, gc.name, gc.description
+	select gc.id, gc.created_at, gc.updated_at, gc.is_active, gc.version, gc.name, gc.description, gc.sort_order
 	from game_categories gc
 	join game_category_mappings gcm on gcm.category_id = gc.id
 	where gcm.game_id = $1 and gc.is_active = true`
@@ -183,6 +187,7 @@ func (m GameCategoryModel) GetManyForGame(gameId int64) ([]*GameCategory, error)
 			&category.Version,
 			&category.Name,
 			&category.Description,
+			&category.SortOrder,
 		)
 		if err != nil {
 			return nil, err
@@ -249,9 +254,9 @@ func (m GameCategoryModel) ReplaceManyForGame(gameID int64, categoryIds []int64)
 }
 
 func (m GameCategoryModel) UpdateOne(category *GameCategory) error {
-	query := `update game_categories set name = $1, description = $2, is_active = $3, updated_at = now(), version = version + 1 where id = $4 and version = $5 returning updated_at, version`
+	query := `update game_categories set name = $1, description = $2, sort_order = $3, is_active = $4, updated_at = now(), version = version + 1 where id = $5 and version = $6 returning updated_at, version`
 
-	args := []any{category.Name, category.Description, category.IsActive, category.ID, category.Version}
+	args := []any{category.Name, category.Description, category.SortOrder, category.IsActive, category.ID, category.Version}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

@@ -30,6 +30,13 @@ type Config struct {
 		MaxIdleConn int           `mapstructure:"DB_MAX_IDLE_CONN" validate:"required,min=1,max=100"`
 		MaxIdleTime time.Duration `mapstructure:"DB_MAX_IDLE_TIME" validate:"required,min=1s"`
 	} `mapstructure:",squash"`
+	Duitku struct {
+		MerchantCode string `mapstructure:"DUITKU_MERCHANT_CODE" validate:"required"`
+		APIKey       string `mapstructure:"DUITKU_API_KEY" validate:"required"`
+		BaseURL      string `mapstructure:"DUITKU_BASE_URL" validate:"omitempty,url"`
+		ReturnURL    string `mapstructure:"DUITKU_RETURN_URL" validate:"required,url"`
+		ExpiryPeriod int    `mapstructure:"DUITKU_EXPIRY_PERIOD" validate:"required,min=1"`
+	} `mapstructure:",squash"`
 	Fonnte struct {
 		Tokens []string `mapstructure:"FONNTE_TOKENS" validate:"required,dive,required"`
 	} `mapstructure:",squash"`
@@ -60,6 +67,11 @@ func NewConfig() (Config, error) {
 	pflag.Int("db-max-open-conn", 25, "Database max open connections")
 	pflag.Int("db-max-idle-conn", 25, "Database max idle connections")
 	pflag.Duration("db-max-idle-time", 15*time.Minute, "Database max idle time")
+	pflag.String("duitku-merchant-code", "", "Duitku merchant code")
+	pflag.String("duitku-api-key", "", "Duitku API key")
+	pflag.String("duitku-base-url", "", "Duitku base URL")
+	pflag.String("duitku-return-url", "", "Duitku return URL (optional)")
+	pflag.Int("duitku-expiry-period", 10, "Duitku payment expiry period in minutes")
 	pflag.String("log-level", "debug", "Log level (debug/info/warn/error)")
 	pflag.StringSlice("cors-trusted-origins", []string{}, "Trusted CORS origins (comma separated)")
 	pflag.StringSlice("fonnte-tokens", []string{}, "Fonnte API tokens (comma separated)")
@@ -86,6 +98,11 @@ func NewConfig() (Config, error) {
 		fmt.Fprintln(w, "      BOCILMAYO_DB_MAX_OPEN_CONN")
 		fmt.Fprintln(w, "      BOCILMAYO_DB_MAX_IDLE_CONN")
 		fmt.Fprintln(w, "      BOCILMAYO_DB_MAX_IDLE_TIME")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_MERCHANT_CODE")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_API_KEY")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_BASE_URL (optional; defaults to sandbox in non-production and passport in production)")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_RETURN_URL (optional; defaults to <public-base-url>/api/v1/healthcheck)")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_EXPIRY_PERIOD (optional; defaults to 10 minutes)")
 		fmt.Fprintln(w, "      BOCILMAYO_LOG_LEVEL")
 		fmt.Fprintln(w, "      BOCILMAYO_CORS_TRUSTED_ORIGINS")
 		fmt.Fprintln(w, "      BOCILMAYO_FONNTE_TOKENS")
@@ -106,6 +123,11 @@ func NewConfig() (Config, error) {
 		"DB_MAX_OPEN_CONN":     "db-max-open-conn",
 		"DB_MAX_IDLE_CONN":     "db-max-idle-conn",
 		"DB_MAX_IDLE_TIME":     "db-max-idle-time",
+		"DUITKU_MERCHANT_CODE": "duitku-merchant-code",
+		"DUITKU_API_KEY":       "duitku-api-key",
+		"DUITKU_BASE_URL":      "duitku-base-url",
+		"DUITKU_RETURN_URL":    "duitku-return-url",
+		"DUITKU_EXPIRY_PERIOD": "duitku-expiry-period",
 		"LOG_LEVEL":            "log-level",
 		"CORS_TRUSTED_ORIGINS": "cors-trusted-origins",
 		"FONNTE_TOKENS":        "fonnte-tokens",

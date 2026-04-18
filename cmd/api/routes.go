@@ -52,6 +52,11 @@ func (app *application) routes() http.Handler {
 			frontPublic.POST("/reset-password", app.frontResetPasswordHandler)
 		}
 
+		{
+			// orders routes
+			frontPublic.POST("/orders", app.frontCreateOrderHandler)
+		}
+
 		// front protected routes
 		frontPrivate := v1.Group("")
 		frontPrivate.Use(app.withRequeireAuthentication())

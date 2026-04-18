@@ -30,6 +30,11 @@ func (app *application) signinHelper(ctx *echo.Context, permission data.Permissi
 		}
 	}
 
+	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
+	if err != nil {
+		return app.ErrInternalServer(err, "[signinHelper] failed to get roles for user", ctx.Request())
+	}
+
 	pwMatch, err := user.Password.Matches(dto.Password)
 	if err != nil {
 		return app.ErrInternalServer(err, "[signinHelper] failed to compare password", ctx.Request())
@@ -37,11 +42,6 @@ func (app *application) signinHelper(ctx *echo.Context, permission data.Permissi
 
 	if !pwMatch {
 		return app.ErrInvalidCredentials()
-	}
-
-	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
-	if err != nil {
-		return app.ErrInternalServer(err, "[signinHelper] failed to get roles for user", ctx.Request())
 	}
 
 	// Check if has permission to sign in (e.g. check if user is active, or has "can_signin" permission)

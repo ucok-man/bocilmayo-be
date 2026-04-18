@@ -62,6 +62,7 @@ type GameModeler interface {
 	InsertOne(game *Game) error
 	GetOneByID(id int64) (*Game, error)
 	GetMany(params QueryOptions) ([]*Game, Metadata, error)
+	GetOneForProduct(productID int64) (*Game, error)
 	UpdateOne(game *Game) error
 	DeleteOneSoft(id int64) error
 }
@@ -92,6 +93,7 @@ type ProductModeler interface {
 	InsertOne(product *Product) error
 	GetOneByID(id int64) (*Product, error)
 	GetMany(params QueryOptions) ([]*Product, Metadata, error)
+	GetManyForGame(gameID int64) ([]*Product, error)
 	UpdateOne(product *Product) error
 	DeleteOneSoft(id int64) error
 }
@@ -114,17 +116,42 @@ type ProductProviderModeler interface {
 	DeleteOneSoft(id int64) error
 }
 
+type PaymentMethodCategoryModeler interface {
+	InsertOne(category *PaymentMethodCategory) error
+	GetOneByID(id int64) (*PaymentMethodCategory, error)
+	GetOneForPaymentMethod(paymentMethodID int64) (*PaymentMethodCategory, error)
+	GetMany(params QueryOptions) ([]*PaymentMethodCategory, Metadata, error)
+	UpdateOne(category *PaymentMethodCategory) error
+	DeleteOneSoft(id int64) error
+}
+
+type PaymentMethodModeler interface {
+	InsertOne(paymentMethod *PaymentMethod) error
+	GetOneByID(id int64) (*PaymentMethod, error)
+	GetManyByCode(code string) ([]*PaymentMethod, error)
+	GetMany(params QueryOptions) ([]*PaymentMethod, Metadata, error)
+	UpdateOne(paymentMethod *PaymentMethod) error
+	DeleteOneSoft(id int64) error
+}
+
+type OrderModeler interface {
+	InsertOne(order *Order) error
+}
+
 type Models struct {
-	Users             UserModeler
-	Tokens            TokenModeler
-	Permissions       PermissionModeler
-	Roles             RoleModeler
-	Games             GameModeler
-	GameCategories    GameCategoryModeler
-	GameGenres        GameGenreModeler
-	Products          ProductModeler
-	ProductCategories ProductCategoryModeler
-	ProductProviders  ProductProviderModeler
+	Users                   UserModeler
+	Tokens                  TokenModeler
+	Permissions             PermissionModeler
+	Roles                   RoleModeler
+	Games                   GameModeler
+	GameCategories          GameCategoryModeler
+	GameGenres              GameGenreModeler
+	Products                ProductModeler
+	ProductCategories       ProductCategoryModeler
+	ProductProviders        ProductProviderModeler
+	PaymentMethodCategories PaymentMethodCategoryModeler
+	PaymentMethods          PaymentMethodModeler
+	Orders                  OrderModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -139,5 +166,8 @@ func NewModels(db *sql.DB) *Models {
 	m.Products = ProductModel{db: db, models: m}
 	m.ProductCategories = ProductCategoryModel{db: db, models: m}
 	m.ProductProviders = ProductProviderModel{db: db, models: m}
+	m.PaymentMethodCategories = PaymentMethodCategoryModel{db: db, models: m}
+	m.PaymentMethods = PaymentMethodModel{db: db, models: m}
+	m.Orders = OrderModel{db: db, models: m}
 	return m
 }
