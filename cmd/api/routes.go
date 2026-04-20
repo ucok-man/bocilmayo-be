@@ -31,6 +31,8 @@ func (app *application) routes() http.Handler {
 
 	// Health Routes
 	v1.GET("/healthcheck", app.healthcheckHandler)
+	v1.POST("/callback/duitku", app.callbackDuitkuHandler)
+	v1.POST("/callback/digiflazz/:invoice", app.callbackDigiflazzHandler)
 
 	{
 		// Common routes

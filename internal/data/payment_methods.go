@@ -57,7 +57,9 @@ func (m PaymentMethodModel) InsertOne(paymentMethod *PaymentMethod) error {
 }
 
 func (m PaymentMethodModel) GetOneByID(id int64) (*PaymentMethod, error) {
-	query := `select id, created_at, updated_at, version, is_active, name, image, provider, code, fee_flat, fee_percent, payment_method_category_id from payment_methods where id = $1`
+	query := `select id, created_at, updated_at, version, is_active, name, image, provider, code, fee_flat, fee_percent, payment_method_category_id 
+	from payment_methods 
+	where id = $1`
 
 	var paymentMethod PaymentMethod
 

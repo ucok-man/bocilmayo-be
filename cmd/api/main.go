@@ -12,6 +12,7 @@ import (
 
 	_ "github.com/jackc/pgx/stdlib"
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
+	"github.com/ucok-man/bocilmayo-backend/internal/digiflazz"
 	"github.com/ucok-man/bocilmayo-backend/internal/duitku"
 	"github.com/ucok-man/bocilmayo-backend/internal/fonnte"
 	"github.com/ucok-man/bocilmayo-backend/internal/r2storage"
@@ -32,13 +33,16 @@ const VERSION = "1.0.0"
 // @description     Type "Bearer" followed by a space and the token.
 
 type application struct {
-	config  Config
-	logger  *slog.Logger
-	models  *data.Models
-	duitku  *duitku.Client
-	fonnte  *fonnte.FonnteClient
-	storage *r2storage.Storage
-	wg      sync.WaitGroup
+	config   Config
+	logger   *slog.Logger
+	models   *data.Models
+	duitku   *duitku.Client
+	fonnte   *fonnte.FonnteClient
+	storage  *r2storage.Storage
+	provider struct {
+		digiflazz *digiflazz.Client
+	}
+	wg sync.WaitGroup
 }
 
 func main() {
@@ -77,6 +81,7 @@ func main() {
 			PublicURL:       cfg.R2.PublicURL,
 		}),
 	}
+	app.provider.digiflazz = mustNewDigiflazzClient(cfg)
 
 	err = app.serve()
 	if err != nil {
@@ -90,6 +95,19 @@ func mustNewDuitkuClient(cfg Config) *duitku.Client {
 		MerchantCode: cfg.Duitku.MerchantCode,
 		APIKey:       cfg.Duitku.APIKey,
 		BaseURL:      resolveDuitkuBaseURL(cfg),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return client
+}
+
+func mustNewDigiflazzClient(cfg Config) *digiflazz.Client {
+	client, err := digiflazz.New(digiflazz.Config{
+		Username:      cfg.Digiflazz.Username,
+		APIKey:        cfg.Digiflazz.APIKey,
+		WebhookSecret: cfg.Digiflazz.WebhookSecret,
 	})
 	if err != nil {
 		log.Fatal(err)

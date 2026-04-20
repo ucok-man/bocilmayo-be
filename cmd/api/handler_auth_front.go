@@ -38,7 +38,7 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 	}
 
 	if !valid {
-		return app.ErrFailedValidation(envelope{"phone_number": "invalid phone number"})
+		return app.ErrFailedValidation(envelope{"phone_number": "phone number is not valid wa number"})
 	}
 
 	user := data.User{

@@ -136,6 +136,10 @@ type PaymentMethodModeler interface {
 
 type OrderModeler interface {
 	InsertOne(order *Order) error
+	GetOneByInvoice(invoice string) (*Order, error)
+	UpdateOne(order *Order) error
+	GetOneByID(id int64) (*Order, error)
+	AppendLog(orderID int64, log string) error
 }
 
 type Models struct {

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -26,33 +28,44 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
+	// validate phone wa number
+	valid, err := app.fonnte.ValidatePhoneNumber(input.OrderAccount.PhoneNumber, input.OrderAccount.CountryCode)
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontCreateOrderHandler] failed to validate phone number", ctx.Request())
+	}
+	if !valid {
+		return app.ErrFailedValidation(envelope{
+			"order_account.phone_number": "phone number is not valid wa number",
+		})
+	}
+
 	// Siapkan aggregate order yang akan diisi bertahap.
 	order := new(data.Order)
 
 	// Resolve data account pelanggan.
-	if err := app.resolveOrderAccount(order, input, ctx); err != nil {
+	if err := app.resolveOrderAccount(order, input); err != nil {
 		return err
 	}
 
 	// Resolve data produk yang dibeli.
-	if err := app.resolveOrderProduct(order, input, ctx); err != nil {
+	if err := app.resolveOrderProduct(order, input); err != nil {
 		return err
 	}
 
 	// Resolve data game beserta target fields yang diisi user.
-	if err := app.resolveOrderGame(order, input, ctx); err != nil {
+	if err := app.resolveOrderGame(order, input); err != nil {
 		return err
 	}
 
 	// Resolve payment method dan snapshot metadata payment.
-	paymentMethod, err := app.resolveOrderPaymentMethod(order, input, ctx)
-	if err != nil {
+	if err := app.resolveOrderPaymentMethod(order, input); err != nil {
 		return err
 	}
 
 	// Hitung nominal pembayaran dasar dan fee.
 	baseAmount := order.OrderProduct.Price * order.OrderProduct.Quantity
 	feeAmount := app.calculateOrderFee(baseAmount, order.OrderPaymentMethod)
+
 	// Simpan ringkasan amount ke order payment.
 	order.OrderPayment = &data.OrderPayment{
 		BaseAmount:     baseAmount,
@@ -60,21 +73,18 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		TotalAmount:    baseAmount + feeAmount,
 		DiscountAmount: 0,
 	}
-	// Set status awal order.
-	order.Status = data.OrderStatusPending
-	order.Note = "waiting payment"
 
-	// Buat merchant order ID/invoice unik untuk transaksi.
+	// Set status awal order dan buat invoice.
+	order.Status = data.OrderStatusPending
 	order.Invoice = app.generateOrderInvoiceCode()
 
-	// Bangun data payment gateway yang akan disimpan dan dikirim ke client.
-	paymentData, err := app.buildOrderPaymentData(ctx, order, paymentMethod, order.Invoice)
-	if err != nil {
+	log := fmt.Sprintf("[Stage] Order initialization complete invoice=%s status=%s", order.Invoice, order.Status)
+	order.Logs = append(order.Logs, log)
+
+	// Request payment transaction dan build data payment.
+	if err := app.createOrderPaymentData(ctx, order); err != nil {
 		return err
 	}
-
-	// Simpan payload payment gateway sebagai struct snapshot yang siap di-serialize ke kolom JSON.
-	order.OrderPayment.PaymentData = app.buildOrderPaymentDataModel(paymentData)
 
 	// Persist seluruh aggregate order.
 	if err := app.models.Orders.InsertOne(order); err != nil {
@@ -82,9 +92,10 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		return app.ErrInternalServer(err, "[frontCreateOrderHandler] failed to insert order to database", ctx.Request())
 	}
 
+	app.logger.Info(app.stageTrack("frontCreateOrderHandler", order.Invoice, log))
+
 	// Bentuk response payment data untuk client.
-	pd := app.buildOrderPaymentDataResponse(paymentData)
-	order.OrderPayment.PaymentData = app.buildOrderPaymentDataModelFromResponse(pd)
+	order.OrderPayment.PaymentData = app.sanitizePaymentDataForResponse(order.OrderPayment.PaymentData)
 
 	// Kembalikan order yang tersimpan dan data payment yang sudah difilter.
 	return ctx.JSON(http.StatusCreated, envelope{
@@ -93,15 +104,20 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 
 }
 
-func (app *application) resolveOrderAccount(order *data.Order, input dto.CreateOrderRequest, ctx *echo.Context) error {
+func (app *application) resolveOrderAccount(order *data.Order, input dto.CreateOrderRequest) error {
 	// Jika user login / punya akun terdaftar, ambil data dari database.
 	if input.OrderAccount.ID != 0 {
 		account, err := app.models.Users.GetOneByID(input.OrderAccount.ID)
 		if err != nil {
-			// Account dengan ID tersebut tidak ditemukan.
-			return app.ErrFailedValidation(envelope{
-				"order_account.id": "user account with the given id does not exist",
-			})
+			switch {
+			case errors.Is(err, data.ErrRecordNotFound):
+				return app.ErrFailedValidation(envelope{
+					"order_account.id": "user account with the given id does not exist",
+				})
+			default:
+				msg := app.stageTrack("resolveOrderAccount", strconv.FormatInt(input.OrderAccount.ID, 10), "failed to get user account by id")
+				return app.ErrInternalServer(err, msg, nil)
+			}
 		}
 
 		// Snapshot data account ke order.
@@ -123,14 +139,32 @@ func (app *application) resolveOrderAccount(order *data.Order, input dto.CreateO
 	return nil
 }
 
-func (app *application) resolveOrderProduct(order *data.Order, input dto.CreateOrderRequest, ctx *echo.Context) error {
+func (app *application) resolveOrderProduct(order *data.Order, input dto.CreateOrderRequest) error {
 	// Ambil produk yang dibeli dari database.
 	product, err := app.models.Products.GetOneByID(input.OrderProduct.ID)
 	if err != nil {
-		// Produk tidak ditemukan.
-		return app.ErrFailedValidation(envelope{
-			"order_product.id": "product with the given id does not exist",
-		})
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{
+				"order_product.id": "product with the given id does not exist",
+			})
+		default:
+			msg := app.stageTrack("resolveOrderProduct", strconv.FormatInt(input.OrderProduct.ID, 10), "failed to get product by id")
+			return app.ErrInternalServer(err, msg, nil)
+		}
+	}
+
+	provider, err := app.models.ProductProviders.GetOneForProduct(input.OrderProduct.ID)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{
+				"order_product.id": "product provider for the given product id is not found",
+			})
+		default:
+			msg := app.stageTrack("resolveOrderProduct", strconv.FormatInt(input.OrderProduct.ID, 10), "failed to get product provider for product")
+			return app.ErrInternalServer(err, msg, nil)
+		}
 	}
 
 	// Snapshot informasi dasar produk ke order.
@@ -139,6 +173,10 @@ func (app *application) resolveOrderProduct(order *data.Order, input dto.CreateO
 		SKU:         product.SKU,
 		Quantity:    1,
 		ReferenceID: product.ID,
+	}
+
+	order.OrderProvider = &data.OrderProvider{
+		Name: provider.Name,
 	}
 
 	// Tentukan harga berdasarkan apakah customer member atau guest.
@@ -151,14 +189,19 @@ func (app *application) resolveOrderProduct(order *data.Order, input dto.CreateO
 	return nil
 }
 
-func (app *application) resolveOrderGame(order *data.Order, input dto.CreateOrderRequest, ctx *echo.Context) error {
+func (app *application) resolveOrderGame(order *data.Order, input dto.CreateOrderRequest) error {
 	// Ambil game target dari database.
 	game, err := app.models.Games.GetOneForProduct(input.OrderProduct.ID)
 	if err != nil {
-		// Game tidak ditemukan.
-		return app.ErrFailedValidation(envelope{
-			"order_game.id": "game with the given id does not exist",
-		})
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{
+				"order_product.id": "the product is not associated with any game",
+			})
+		default:
+			msg := app.stageTrack("resolveOrderGame", strconv.FormatInt(input.OrderProduct.ID, 10), "failed to get game for product")
+			return app.ErrInternalServer(err, msg, nil)
+		}
 	}
 
 	// Cegah target field duplikat dalam request.
@@ -206,26 +249,32 @@ func (app *application) resolveOrderGame(order *data.Order, input dto.CreateOrde
 	return nil
 }
 
-func (app *application) resolveOrderPaymentMethod(order *data.Order, input dto.CreateOrderRequest, ctx *echo.Context) (*data.PaymentMethod, error) {
+func (app *application) resolveOrderPaymentMethod(order *data.Order, input dto.CreateOrderRequest) error {
 	// Ambil payment method dari database.
 	paymentMethod, err := app.models.PaymentMethods.GetOneByID(input.OrderPaymentMethod.ID)
 	if err != nil {
-		// Payment method tidak ditemukan.
-		return nil, app.ErrFailedValidation(envelope{
-			"order_payment_method.id": "payment method with the given id does not exist",
-		})
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{
+				"order_payment_method.id": "payment method with the given id does not exist",
+			})
+		default:
+			msg := app.stageTrack("resolveOrderPaymentMethod", strconv.FormatInt(input.OrderPaymentMethod.ID, 10), "failed to get payment method by id")
+			return app.ErrInternalServer(err, msg, nil)
+		}
 	}
 
 	// Snapshot metadata payment method ke order.
 	order.OrderPaymentMethod = &data.OrderPaymentMethod{
 		Name:        paymentMethod.Name,
+		Code:        paymentMethod.Code,
 		Provider:    paymentMethod.Provider,
 		FeeFlat:     paymentMethod.FeeFlat,
 		FeePercent:  paymentMethod.FeePercent,
 		ReferenceID: paymentMethod.ID,
 	}
 
-	return paymentMethod, nil
+	return nil
 }
 
 func (app *application) calculateOrderFee(baseAmount int, paymentMethod *data.OrderPaymentMethod) int {
@@ -243,166 +292,104 @@ func (app *application) calculateOrderFee(baseAmount int, paymentMethod *data.Or
 	return 0
 }
 
-func (app *application) buildOrderPaymentData(ctx *echo.Context, order *data.Order, paymentMethod *data.PaymentMethod, merchantOrderID string) (envelope, error) {
-	// Bentuk payload dasar yang akan selalu dikirim balik ke client.
-	paymentData := envelope{
-		"provider":            order.OrderPaymentMethod.Provider,
-		"payment_method_id":   paymentMethod.ID,
-		"payment_method_code": paymentMethod.Code,
-		"merchant_order_id":   merchantOrderID,
+func (app *application) createOrderPaymentData(ctx *echo.Context, order *data.Order) error {
+	var pd = &data.PaymentData{
+		MerchantOrderID:   order.Invoice,
+		PaymentMethodCode: order.OrderPaymentMethod.Code,
+		PaymentMethodID:   order.OrderPaymentMethod.ReferenceID,
+		Channel:           order.OrderPaymentMethod.Name,
 	}
 
-	if order.OrderPaymentMethod.Provider != data.PaymentMethodProviderDuitku {
-		// Provider non-Duitku belum butuh payload tambahan.
-		return paymentData, nil
-	}
+	switch order.OrderPaymentMethod.Provider {
 
-	// Bangun URL publik untuk callback/return target.
-	publicBaseURL := app.resolvePublicBaseURL(ctx)
-	// Buat nama customer yang aman untuk VA.
-	customerVAName := app.buildCustomerVAName(order.OrderAccount)
+	case data.PaymentMethodProviderDuitku:
+		itemDetails := []duitku.ItemDetail{
+			{
+				Name:     order.OrderProduct.Name,
+				Price:    order.OrderProduct.Price,
+				Quantity: order.OrderProduct.Quantity,
+			},
+		}
+		if order.OrderPayment.FeeAmount > 0 {
+			itemDetails = append(itemDetails, duitku.ItemDetail{
+				Name:     "Payment Fee",
+				Price:    order.OrderPayment.FeeAmount,
+				Quantity: 1,
+			})
+		}
 
-	itemDetails := []duitku.ItemDetail{
-		{
-			Name:     order.OrderProduct.Name,
-			Price:    order.OrderProduct.Price,
-			Quantity: order.OrderProduct.Quantity,
-		},
-	}
-	if order.OrderPayment.FeeAmount > 0 {
-		itemDetails = append(itemDetails, duitku.ItemDetail{
-			Name:     "Payment Fee",
-			Price:    order.OrderPayment.FeeAmount,
-			Quantity: 1,
+		// Panggil Duitku untuk membuat transaksi.
+		duitkuResponse, err := app.duitku.CreateTransaction(ctx.Request().Context(), duitku.CreateTransactionRequest{
+			PaymentAmount:   order.OrderPayment.TotalAmount,
+			PaymentMethod:   order.OrderPaymentMethod.Code,
+			MerchantOrderID: order.Invoice,
+			ProductDetails:  order.OrderProduct.Name,
+			Email:           "customer@bocilmayo.local",
+			CustomerVAName:  app.buildCustomerVAName(order.OrderAccount),
+			PhoneNumber:     strings.TrimSpace(order.OrderAccount.PhoneNumber),
+			CallbackURL:     app.config.Duitku.CallbackURL,
+			ReturnURL:       app.config.Duitku.ReturnURL,
+			ExpiryPeriod:    app.config.Duitku.ExpiryPeriod,
+			ItemDetails:     itemDetails,
 		})
-	}
+		if err != nil {
+			// Jika gateway gagal, request order gagal juga.
+			return app.ErrInternalServer(err, "[createOrderHandler] failed to create duitku transaction", ctx.Request())
+		}
 
-	// Panggil Duitku untuk membuat transaksi.
-	duitkuResponse, err := app.duitku.CreateTransaction(ctx.Request().Context(), duitku.CreateTransactionRequest{
-		PaymentAmount:   order.OrderPayment.TotalAmount,
-		PaymentMethod:   paymentMethod.Code,
-		MerchantOrderID: merchantOrderID,
-		ProductDetails:  order.OrderProduct.Name,
-		Email:           "customer@bocilmayo.local",
-		CustomerVAName:  customerVAName,
-		PhoneNumber:     strings.TrimSpace(order.OrderAccount.PhoneNumber),
-		CallbackURL:     publicBaseURL + "/api/v1/healthcheck",
-		ReturnURL:       app.config.Duitku.ReturnURL,
-		ExpiryPeriod:    app.config.Duitku.ExpiryPeriod,
-		ItemDetails:     itemDetails,
-	})
-	if err != nil {
-		// Jika gateway gagal, request order gagal juga.
-		return nil, app.ErrInternalServer(err, "[createOrderHandler] failed to create duitku transaction", ctx.Request())
-	}
+		amount, err := strconv.ParseInt(duitkuResponse.Amount, 10, 64)
+		if err != nil {
+			// Jika response gateway tidak sesuai format, anggap ini error juga.
+			return app.ErrInternalServer(fmt.Errorf("invalid payment amount format in duitku response: %w", err), "[createOrderHandler] invalid duitku response", ctx.Request())
+		}
 
-	// Simpan response gateway ke payload yang nanti ditulis ke DB dan dikirim ke client.
-	paymentData["duitku"] = duitkuResponse
+		// Simpan response gateway ke payload yang nanti ditulis ke DB dan dikirim ke client.
+		data := &data.PaymentDetail{
+			Provider:      string(order.OrderPaymentMethod.Provider),
+			MerchantCode:  app.config.Duitku.MerchantCode,
+			Reference:     duitkuResponse.Reference,
+			PaymentURL:    duitkuResponse.PaymentURL,
+			VANumber:      duitkuResponse.VANumber,
+			QRString:      duitkuResponse.QRString,
+			AppURL:        duitkuResponse.AppURL,
+			StatusMessage: duitkuResponse.StatusMessage,
+			Amount:        amount,
+			StatusCode:    duitkuResponse.StatusCode,
+		}
+		pd.Data = data
 
-	return paymentData, nil
-}
-
-// orderPaymentDataResponse adalah bentuk aman dari payment data untuk response API.
-type orderPaymentDataResponse struct {
-	Provider          string                     `json:"provider"`
-	PaymentMethodID   int64                      `json:"payment_method_id"`
-	PaymentMethodCode string                     `json:"payment_method_code"`
-	MerchantOrderID   string                     `json:"merchant_order_id"`
-	Duitku            *orderPaymentDuitkuPayload `json:"duitku,omitempty"`
-}
-
-// orderPaymentDuitkuPayload menyimpan field Duitku yang boleh tampil ke client.
-type orderPaymentDuitkuPayload struct {
-	Reference     string `json:"reference,omitempty"`
-	PaymentURL    string `json:"paymentUrl,omitempty"`
-	VANumber      string `json:"vaNumber,omitempty"`
-	QRString      string `json:"qrString,omitempty"`
-	AppURL        string `json:"appUrl,omitempty"`
-	StatusMessage string `json:"statusMessage,omitempty"`
-}
-
-// buildOrderPaymentDataResponse menyaring payment data agar response tetap aman.
-func (app *application) buildOrderPaymentDataResponse(paymentData envelope) orderPaymentDataResponse {
-	// Ambil field umum dari payload payment.
-	response := orderPaymentDataResponse{
-		Provider:          app.stringFromEnvelope(paymentData, "provider"),
-		PaymentMethodID:   app.int64FromEnvelope(paymentData, "payment_method_id"),
-		PaymentMethodCode: app.stringFromEnvelope(paymentData, "payment_method_code"),
-		MerchantOrderID:   app.stringFromEnvelope(paymentData, "merchant_order_id"),
-	}
-
-	// Jika tidak ada data Duitku, response cukup sampai sini.
-	duitkuData, ok := paymentData["duitku"]
-	if !ok {
-		return response
-	}
-
-	// Hanya serialize tipe response Duitku yang memang diizinkan.
-	duitkuMap, ok := duitkuData.(*duitku.CreateTransactionResponse)
-	if ok && duitkuMap != nil {
-		response.Duitku = &orderPaymentDuitkuPayload{
-			Reference:     duitkuMap.Reference,
-			PaymentURL:    duitkuMap.PaymentURL,
-			VANumber:      duitkuMap.VANumber,
-			QRString:      duitkuMap.QRString,
-			AppURL:        duitkuMap.AppURL,
-			StatusMessage: duitkuMap.StatusMessage,
+	default: // This is for manual and other providers.
+		pd.Data = &data.PaymentDetail{
+			Provider:      string(order.OrderPaymentMethod.Provider),
+			Amount:        int64(order.OrderPayment.TotalAmount),
+			StatusMessage: "MANUAL_CHECK",
 		}
 	}
 
-	return response
+	order.OrderPayment.PaymentData = pd
+	return nil
 }
 
-// buildOrderPaymentDataModel mengubah envelope payment ke model data yang disimpan di DB.
-func (app *application) buildOrderPaymentDataModel(paymentData envelope) *data.PaymentData {
-	result := &data.PaymentData{
-		MerchantOrderID:   app.stringFromEnvelope(paymentData, "merchant_order_id"),
-		PaymentMethodCode: app.stringFromEnvelope(paymentData, "payment_method_code"),
-		PaymentMethodID:   app.int64FromEnvelope(paymentData, "payment_method_id"),
-		Channel:           app.stringFromEnvelope(paymentData, "provider"),
-	}
-
-	duitkuData, ok := paymentData["duitku"]
-	if !ok {
-		return result
-	}
-
-	duitkuResp, ok := duitkuData.(*duitku.CreateTransactionResponse)
-	if ok && duitkuResp != nil {
-		result.Data = &data.PaymentDetail{
-			Provider:      result.Channel,
-			MerchantCode:  duitkuResp.MerchantCode,
-			Reference:     duitkuResp.Reference,
-			PaymentURL:    duitkuResp.PaymentURL,
-			VANumber:      duitkuResp.VANumber,
-			QRString:      duitkuResp.QRString,
-			AppURL:        duitkuResp.AppURL,
-			StatusCode:    duitkuResp.StatusCode,
-			StatusMessage: duitkuResp.StatusMessage,
-		}
-	}
-
-	return result
-}
-
-// buildOrderPaymentDataModelFromResponse menjaga payload payment di response tetap aman.
-func (app *application) buildOrderPaymentDataModelFromResponse(pd orderPaymentDataResponse) *data.PaymentData {
+// sanitizePaymentDataForResponse menjaga payload payment di response tetap aman.
+func (app *application) sanitizePaymentDataForResponse(pd *data.PaymentData) *data.PaymentData {
 	result := &data.PaymentData{
 		MerchantOrderID:   pd.MerchantOrderID,
 		PaymentMethodCode: pd.PaymentMethodCode,
 		PaymentMethodID:   pd.PaymentMethodID,
-		Channel:           pd.Provider,
+		Channel:           pd.Channel,
 	}
 
-	if pd.Duitku != nil {
+	if pd.Data != nil {
 		result.Data = &data.PaymentDetail{
-			Provider:      pd.Provider,
-			Reference:     pd.Duitku.Reference,
-			PaymentURL:    pd.Duitku.PaymentURL,
-			VANumber:      pd.Duitku.VANumber,
-			QRString:      pd.Duitku.QRString,
-			AppURL:        pd.Duitku.AppURL,
-			StatusMessage: pd.Duitku.StatusMessage,
+			Provider:      pd.Data.Provider,
+			Reference:     pd.Data.Reference,
+			PaymentURL:    pd.Data.PaymentURL,
+			VANumber:      pd.Data.VANumber,
+			QRString:      pd.Data.QRString,
+			AppURL:        pd.Data.AppURL,
+			StatusMessage: pd.Data.StatusMessage,
+			Amount:        pd.Data.Amount,
+			StatusCode:    pd.Data.StatusCode,
 		}
 	}
 

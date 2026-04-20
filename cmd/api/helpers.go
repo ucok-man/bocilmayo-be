@@ -195,3 +195,7 @@ func parseStackFrames(stack []byte) []StackFrame {
 
 	return frames
 }
+
+func (app *application) stageTrack(fn, invoice, message string) string {
+	return fmt.Sprintf("[%s] [%s]: %s", fn, invoice, message)
+}

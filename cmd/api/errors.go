@@ -130,9 +130,18 @@ func (app *application) HTTPErrorHandler(ctx *echo.Context, err error) {
 }
 
 func (app *application) ErrInternalServer(err error, message string, req *http.Request) error {
+	path := ""
+	method := ""
+	if req != nil {
+		if req.URL != nil {
+			path = req.URL.String()
+		}
+		method = req.Method
+	}
+
 	app.logError(2, message,
-		slog.String("path", req.URL.String()),
-		slog.String("method", req.Method),
+		slog.String("path", path),
+		slog.String("method", method),
 		slog.Any("error", err),
 		slog.Any("stack_trace", app.captureStack()),
 	)

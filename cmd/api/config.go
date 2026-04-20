@@ -34,8 +34,15 @@ type Config struct {
 		MerchantCode string `mapstructure:"DUITKU_MERCHANT_CODE" validate:"required"`
 		APIKey       string `mapstructure:"DUITKU_API_KEY" validate:"required"`
 		BaseURL      string `mapstructure:"DUITKU_BASE_URL" validate:"omitempty,url"`
+		CallbackURL  string `mapstructure:"DUITKU_CALLBACK_URL" validate:"required,url"`
 		ReturnURL    string `mapstructure:"DUITKU_RETURN_URL" validate:"required,url"`
 		ExpiryPeriod int    `mapstructure:"DUITKU_EXPIRY_PERIOD" validate:"required,min=1"`
+	} `mapstructure:",squash"`
+	Digiflazz struct {
+		Username      string `mapstructure:"DIGIFLAZZ_USERNAME" validate:"required"`
+		APIKey        string `mapstructure:"DIGIFLAZZ_API_KEY" validate:"required"`
+		WebhookSecret string `mapstructure:"DIGIFLAZZ_WEBHOOK_SECRET" validate:"required"`
+		CallbackURL   string `mapstructure:"DIGIFLAZZ_CALLBACK_URL" validate:"required,url"`
 	} `mapstructure:",squash"`
 	Fonnte struct {
 		Tokens []string `mapstructure:"FONNTE_TOKENS" validate:"required,dive,required"`
@@ -70,8 +77,13 @@ func NewConfig() (Config, error) {
 	pflag.String("duitku-merchant-code", "", "Duitku merchant code")
 	pflag.String("duitku-api-key", "", "Duitku API key")
 	pflag.String("duitku-base-url", "", "Duitku base URL")
-	pflag.String("duitku-return-url", "", "Duitku return URL (optional)")
+	pflag.String("duitku-callback-url", "", "Duitku callback URL")
+	pflag.String("duitku-return-url", "", "Duitku return URL")
 	pflag.Int("duitku-expiry-period", 10, "Duitku payment expiry period in minutes")
+	pflag.String("digiflazz-username", "", "Digiflazz username")
+	pflag.String("digiflazz-api-key", "", "Digiflazz API key")
+	pflag.String("digiflazz-webhook-secret", "", "Digiflazz webhook secret")
+	pflag.String("digiflazz-callback-url", "", "Digiflazz callback URL")
 	pflag.String("log-level", "debug", "Log level (debug/info/warn/error)")
 	pflag.StringSlice("cors-trusted-origins", []string{}, "Trusted CORS origins (comma separated)")
 	pflag.StringSlice("fonnte-tokens", []string{}, "Fonnte API tokens (comma separated)")
@@ -101,8 +113,13 @@ func NewConfig() (Config, error) {
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_MERCHANT_CODE")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_API_KEY")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_BASE_URL (optional; defaults to sandbox in non-production and passport in production)")
-		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_RETURN_URL (optional; defaults to <public-base-url>/api/v1/healthcheck)")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_CALLBACK_URL")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_RETURN_URL")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_EXPIRY_PERIOD (optional; defaults to 10 minutes)")
+		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_USERNAME")
+		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_API_KEY")
+		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_WEBHOOK_SECRET")
+		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_CALLBACK_URL")
 		fmt.Fprintln(w, "      BOCILMAYO_LOG_LEVEL")
 		fmt.Fprintln(w, "      BOCILMAYO_CORS_TRUSTED_ORIGINS")
 		fmt.Fprintln(w, "      BOCILMAYO_FONNTE_TOKENS")
@@ -117,25 +134,30 @@ func NewConfig() (Config, error) {
 
 	// Bind flags to Viper keys, flags override environment
 	flagBindings := map[string]string{
-		"PORT":                 "port",
-		"ENV":                  "env",
-		"DB_DSN":               "db-dsn",
-		"DB_MAX_OPEN_CONN":     "db-max-open-conn",
-		"DB_MAX_IDLE_CONN":     "db-max-idle-conn",
-		"DB_MAX_IDLE_TIME":     "db-max-idle-time",
-		"DUITKU_MERCHANT_CODE": "duitku-merchant-code",
-		"DUITKU_API_KEY":       "duitku-api-key",
-		"DUITKU_BASE_URL":      "duitku-base-url",
-		"DUITKU_RETURN_URL":    "duitku-return-url",
-		"DUITKU_EXPIRY_PERIOD": "duitku-expiry-period",
-		"LOG_LEVEL":            "log-level",
-		"CORS_TRUSTED_ORIGINS": "cors-trusted-origins",
-		"FONNTE_TOKENS":        "fonnte-tokens",
-		"R2_ACCOUNT_ID":        "r2-account-id",
-		"R2_ACCESS_KEY_ID":     "r2-access-key-id",
-		"R2_SECRET_ACCESS_KEY": "r2-secret-access-key",
-		"R2_BUCKET_NAME":       "r2-bucket-name",
-		"R2_PUBLIC_URL":        "r2-public-url",
+		"PORT":                     "port",
+		"ENV":                      "env",
+		"DB_DSN":                   "db-dsn",
+		"DB_MAX_OPEN_CONN":         "db-max-open-conn",
+		"DB_MAX_IDLE_CONN":         "db-max-idle-conn",
+		"DB_MAX_IDLE_TIME":         "db-max-idle-time",
+		"DUITKU_MERCHANT_CODE":     "duitku-merchant-code",
+		"DUITKU_API_KEY":           "duitku-api-key",
+		"DUITKU_BASE_URL":          "duitku-base-url",
+		"DUITKU_CALLBACK_URL":      "duitku-callback-url",
+		"DUITKU_RETURN_URL":        "duitku-return-url",
+		"DUITKU_EXPIRY_PERIOD":     "duitku-expiry-period",
+		"DIGIFLAZZ_USERNAME":       "digiflazz-username",
+		"DIGIFLAZZ_API_KEY":        "digiflazz-api-key",
+		"DIGIFLAZZ_WEBHOOK_SECRET": "digiflazz-webhook-secret",
+		"DIGIFLAZZ_CALLBACK_URL":   "digiflazz-callback-url",
+		"LOG_LEVEL":                "log-level",
+		"CORS_TRUSTED_ORIGINS":     "cors-trusted-origins",
+		"FONNTE_TOKENS":            "fonnte-tokens",
+		"R2_ACCOUNT_ID":            "r2-account-id",
+		"R2_ACCESS_KEY_ID":         "r2-access-key-id",
+		"R2_SECRET_ACCESS_KEY":     "r2-secret-access-key",
+		"R2_BUCKET_NAME":           "r2-bucket-name",
+		"R2_PUBLIC_URL":            "r2-public-url",
 	}
 	for viperKey, flagName := range flagBindings {
 		if err := viper.BindPFlag(viperKey, pflag.Lookup(flagName)); err != nil {
