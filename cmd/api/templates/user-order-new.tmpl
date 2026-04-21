@@ -1,0 +1,27 @@
+{{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}} - Konfirmasi Pesanan Baru
+
+Halo{{if .OrderAccount.Username}} {{.OrderAccount.Username}}{{end}},
+
+Pesanan Anda telah berhasil dibuat dan sedang menunggu pembayaran.
+
+Ringkasan Pesanan
+- Invoice: {{.Invoice}}
+- Tanggal: {{.CreatedAt.Format "02-01-2006 15:04"}}
+- Produk: {{.OrderProduct.Name}}
+- Game/Layanan: {{.OrderGame.Name}}
+- Metode Pembayaran: {{.OrderPaymentMethod.Name}}
+- Status: {{.Status}}
+
+Ringkasan Biaya
+- Nominal: Rp{{.OrderPayment.BaseAmount}}
+- Biaya Admin: Rp{{.OrderPayment.FeeAmount}}
+- Total Bayar: Rp{{.OrderPayment.TotalAmount}}
+{{if .PaymentExpiryAt}}- Batas Pembayaran: {{.PaymentExpiryAt.Format "02-01-2006 15:04"}}
+{{end}}
+
+Lanjutkan pembayaran melalui tautan berikut:
+- https://bocilmayo.com/topup/{{.Invoice}}
+
+Jika Anda sudah melakukan pembayaran, status pesanan akan diperbarui otomatis.
+
+Terima kasih.

@@ -100,6 +100,10 @@ func (app *application) routes() http.Handler {
 	frontPrivate.GET("/topups", app.frontGetAllOwnTopupsHandler)
 	frontPrivate.GET("/topups/:id", app.frontGetOneOwnIdTopupHandler)
 
+	// Orders routes
+	frontPrivate.GET("/orders", app.frontGetAllOwnOrderHandler)
+	frontPrivate.GET("/orders/:id", app.frontGetOneOwnIdOrderHandler)
+
 	/* -------------------- Dashboard Public Routes ------------------- */
 	dashboardPublic := v1.Group("/dashboard")
 

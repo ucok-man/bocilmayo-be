@@ -1,0 +1,21 @@
+{{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}} - Pesanan Berhasil
+
+Halo{{if .OrderAccount.Username}} {{.OrderAccount.Username}}{{end}},
+
+Kabar baik. Pembayaran telah kami terima dan pesanan Anda berhasil diproses.
+
+Detail Pesanan
+- Invoice: {{.Invoice}}
+- Produk: {{.OrderProduct.Name}}
+- Game/Layanan: {{.OrderGame.Name}}
+- Status: {{.Status}}
+{{if .OrderPayment.PaidAt}}- Waktu Pembayaran: {{.OrderPayment.PaidAt.Format "02-01-2006 15:04"}}
+{{end}}
+Detail Pembayaran
+- Metode: {{.OrderPaymentMethod.Name}}
+- Total Bayar: Rp{{.OrderPayment.TotalAmount}}
+
+Terimakasih dan silahkan simpan invoice ini sebagai referensi.
+
+{{if .SupportContact}}Jika ada kendala, hubungi: {{.SupportContact}}
+{{end}}Terima kasih telah bertransaksi dengan kami.

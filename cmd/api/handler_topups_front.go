@@ -3,9 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
@@ -76,6 +78,41 @@ func (app *application) frontCreateTopupHandler(ctx *echo.Context) error {
 
 	if err := app.models.Topups.InsertOne(topup); err != nil {
 		return app.ErrInternalServer(err, "[frontCreateTopupHandler] failed to insert topup to database", ctx.Request())
+	}
+
+	shouldNotify := topup.TopupAccount != nil
+	var message string
+	if shouldNotify {
+		paymentExpiryAt := topup.CreatedAt.Add(time.Duration(app.config.Duitku.ExpiryPeriod) * time.Minute)
+		message, err = app.renderMessageTemplate("user-topup-new.tmpl", envelope{
+			"Invoice":            topup.Invoice,
+			"CreatedAt":          topup.CreatedAt,
+			"Status":             topup.Status,
+			"TopupAccount":       topup.TopupAccount,
+			"TopupPaymentMethod": topup.TopupPaymentMethod,
+			"TopupPayment":       topup.TopupPayment,
+			"PaymentExpiryAt":    paymentExpiryAt,
+		})
+		if err != nil {
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "frontCreateTopupHandler", fmt.Sprintf("[ERROR] Failed to render topup new template: %v", err))
+
+			app.logError(1, app.stageTrack("frontCreateTopupHandler", topup.Invoice, "failed to render topup new template"), slog.Any("error", err))
+			shouldNotify = false
+		}
+	}
+
+	if shouldNotify {
+		app.background(func() {
+			res, err := app.fonnte.SendTextMessage(topup.TopupAccount.PhoneNumber, message, topup.TopupAccount.CountryCode)
+			if err != nil {
+				app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "frontCreateTopupHandler", fmt.Sprintf("[ERROR] Failed to send topup new message: %v", err))
+
+				app.logError(1, app.stageTrack("frontCreateTopupHandler", topup.Invoice, "failed to send topup new message"), slog.Any("error", err), slog.Any("response", res))
+				return
+			}
+
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "frontCreateTopupHandler", "[Success] Topup new message sent to user")
+		})
 	}
 
 	if topup.TopupPayment != nil {

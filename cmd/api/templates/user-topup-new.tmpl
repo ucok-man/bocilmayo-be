@@ -1,0 +1,26 @@
+{{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}} - Konfirmasi Top Up Baru
+
+Halo{{if .TopupAccount.Username}} {{.TopupAccount.Username}}{{end}},
+
+Permintaan top up saldo Anda berhasil dibuat dan sedang menunggu pembayaran.
+
+Ringkasan Top Up
+- Invoice: {{.Invoice}}
+- Tanggal: {{.CreatedAt.Format "02-01-2006 15:04"}}
+- Status: {{.Status}}
+- Metode Pembayaran: {{.TopupPaymentMethod.Name}}
+
+Ringkasan Biaya
+- Nominal Top Up: Rp{{.TopupPayment.BaseAmount}}
+- Biaya Admin: Rp{{.TopupPayment.FeeAmount}}
+- Total Bayar: Rp{{.TopupPayment.TotalAmount}}
+{{if .PaymentExpiryAt}}- Batas Pembayaran: {{.PaymentExpiryAt.Format "02-01-2006 15:04"}}
+{{end}}
+
+Lakukan pembayaran melalui tautan berikut:
+- https://bocilmayo.com/topup/{{.Invoice}}
+
+Setelah pembayaran berhasil, saldo akan masuk otomatis ke akun Anda.
+
+{{if .SupportContact}}Jika ada kendala, hubungi: {{.SupportContact}}
+{{end}}

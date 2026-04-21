@@ -3,9 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/ucok-man/bocilmayo-backend/cmd/api/dto"
@@ -234,6 +236,41 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 	}
 
 	app.logger.Info(app.stageTrack("frontCreateOrderHandler", order.Invoice, log))
+
+	shouldNotify := order.OrderAccount != nil
+	var message string
+	if shouldNotify {
+		paymentExpiryAt := order.CreatedAt.Add(time.Duration(app.config.Duitku.ExpiryPeriod) * time.Minute)
+		message, err = app.renderMessageTemplate("user-order-new.tmpl", envelope{
+			"Invoice":            order.Invoice,
+			"CreatedAt":          order.CreatedAt,
+			"Status":             order.Status,
+			"OrderAccount":       order.OrderAccount,
+			"OrderProduct":       order.OrderProduct,
+			"OrderGame":          order.OrderGame,
+			"OrderPaymentMethod": order.OrderPaymentMethod,
+			"OrderPayment":       order.OrderPayment,
+			"PaymentExpiryAt":    paymentExpiryAt,
+		})
+		if err != nil {
+			app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Failed to render order new template: %v", err))
+			app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to render order new template"), slog.Any("error", err))
+			shouldNotify = false
+		}
+	}
+
+	if shouldNotify {
+		app.background(func() {
+			res, err := app.fonnte.SendTextMessage(order.OrderAccount.PhoneNumber, message, order.OrderAccount.CountryCode)
+			if err != nil {
+				app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Failed to send order new message: %v", err))
+				app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to send order new message"), slog.Any("error", err), slog.Any("response", res))
+				return
+			}
+
+			app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", "[Success] Order new message sent to user")
+		})
+	}
 
 	// Bentuk response payment data untuk client.
 	order.OrderPayment.PaymentData = app.sanitizePaymentDataForResponse(order.OrderPayment.PaymentData)

@@ -187,6 +187,7 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 			app.appendOrderLogWithTerminal(order.ID, order.Invoice, "callbackDuitkuHandler", log)
 
 			switch strings.ToLower(order.OrderProvider.Name) {
+
 			case "digiflazz":
 				if err := app.processDigiflazzTopUp(order); err != nil {
 					msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to process digiflazz top up")
@@ -203,7 +204,9 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 					}
 				}
 				return
+
 			case "manual":
+
 				if err := app.processManualTopUp(order); err != nil {
 					msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to process manual top up")
 					app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
@@ -299,13 +302,11 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 	}
 
 	log := fmt.Sprintf("[Duitku Callback] Status code: %s, Payment code: %s", payload.ResultCode, payload.PaymentCode)
-	if err := app.models.Topups.AppendLog(topup.ID, log); err != nil {
-		app.logError(1, app.stageTrack("callbackDuitkuTopUpHandler", topup.Invoice, "failed to append topup log"), slog.Any("error", err))
-	}
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
 	if topup.TopupPayment == nil || topup.TopupPayment.PaymentData == nil {
 		log = "[ERROR] Topup payment data is missing"
-		_ = app.models.Topups.AppendLog(topup.ID, log)
+		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
 		err := fmt.Errorf("topup payment data is missing for invoice %s", payload.MerchantOrderID)
 		msg := app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "topup payment data missing")
@@ -315,19 +316,22 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 	transaction, err := app.duitku.CheckTransaction(ctx.Request().Context(), payload.MerchantOrderID)
 	if err != nil {
 		log = fmt.Sprintf("[ERROR] Failed to verify transaction status: %v", err)
-		_ = app.models.Topups.AppendLog(topup.ID, log)
+		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
 		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to check duitku transaction"), ctx.Request())
 	}
 
 	amount, err := strconv.ParseInt(strings.TrimSpace(transaction.Amount), 10, 64)
 	if err != nil {
 		log = fmt.Sprintf("[ERROR] Invalid transaction amount format: %v", err)
-		_ = app.models.Topups.AppendLog(topup.ID, log)
+		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
 		return app.ErrInternalServer(fmt.Errorf("invalid duitku transaction amount format: %w", err), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "invalid duitku transaction amount"), ctx.Request())
 	}
 	if amount != int64(topup.TopupPayment.TotalAmount) {
 		log = fmt.Sprintf("[ERROR] Amount mismatch: got %d, expected %d", amount, topup.TopupPayment.TotalAmount)
-		_ = app.models.Topups.AppendLog(topup.ID, log)
+		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
 		return app.ErrInternalServer(fmt.Errorf("duitku transaction amount mismatch: got %d want %d", amount, topup.TopupPayment.TotalAmount), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "duitku transaction amount mismatch"), ctx.Request())
 	}
 
@@ -364,26 +368,60 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 
 	if app.isDuitkuPaidStatus(transaction.StatusCode, transaction.StatusMessage) && !wasAlreadySuccess {
 		if topup.TopupAccount == nil || topup.TopupAccount.ReferenceID < 1 {
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", fmt.Sprintf("[ERROR] Missing topup account reference id for invoice %s", payload.MerchantOrderID))
+
 			return app.ErrInternalServer(fmt.Errorf("missing topup account reference id for invoice %s", payload.MerchantOrderID), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "missing topup account reference id"), ctx.Request())
 		}
 
 		if err := app.models.Users.AddBalance(topup.TopupAccount.ReferenceID, int64(topup.TopupPayment.BaseAmount)); err != nil {
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", fmt.Sprintf("[ERROR] Failed to add user balance: %v", err))
+
 			return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to add user balance"), ctx.Request())
 		}
 
 		log = fmt.Sprintf("[Success] User balance credited amount=%d user_id=%d", topup.TopupPayment.BaseAmount, topup.TopupAccount.ReferenceID)
-		_ = app.models.Topups.AppendLog(topup.ID, log)
+		app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 	}
 
 	if err := app.models.Topups.UpdateOne(topup); err != nil {
 		if err == data.ErrRecordNotFound {
 			return app.ErrNotFoundRecord()
 		}
+
+		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", fmt.Sprintf("[ERROR] Failed to update topup from duitku callback: %v", err))
+
 		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to update topup from duitku callback"), ctx.Request())
 	}
 
 	log = fmt.Sprintf("[Success] Duitku topup callback processed. Status: %s", status)
-	_ = app.models.Topups.AppendLog(topup.ID, log)
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
+	if status == data.TopupStatusSuccess && !wasAlreadySuccess && topup.TopupAccount != nil {
+		message, err := app.renderMessageTemplate("user-topup-success.tmpl", topup)
+		if err != nil {
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", fmt.Sprintf("[ERROR] Failed to render topup success template: %v", err))
+
+			app.logError(1, app.stageTrack("callbackDuitkuTopUpHandler", topup.Invoice, "failed to render topup success template"), slog.Any("error", err))
+
+			return ctx.JSON(http.StatusOK, envelope{
+				"message":           "duitku topup callback processed",
+				"merchant_order_id": transaction.MerchantOrderID,
+				"status":            status,
+			})
+		}
+
+		app.background(func() {
+			res, err := app.fonnte.SendTextMessage(topup.TopupAccount.PhoneNumber, message, topup.TopupAccount.CountryCode)
+			if err != nil {
+				app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", fmt.Sprintf("[ERROR] Failed to send topup success message: %v", err))
+
+				app.logError(1, app.stageTrack("callbackDuitkuTopUpHandler", topup.Invoice, "failed to send topup success message"), slog.Any("error", err), slog.Any("response", res))
+				return
+			}
+
+			app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", "[Success] Topup success message sent to user")
+		})
+	}
 
 	return ctx.JSON(http.StatusOK, envelope{
 		"message":           "duitku topup callback processed",
@@ -509,6 +547,28 @@ func (app *application) processDigiflazzTopUp(order *data.Order) error {
 
 		logEntry := "[Success] Digiflazz top-up completed successfully"
 		app.appendOrderLogWithTerminal(order.ID, order.Invoice, "processDigiflazzTopUp", logEntry)
+
+		if order.OrderAccount == nil {
+			return nil
+		}
+
+		message, err := app.renderMessageTemplate("user-order-success.tmpl", order)
+		if err != nil {
+			app.appendOrderLogDBOnly(order.ID, order.Invoice, "processDigiflazzTopUp", fmt.Sprintf("[ERROR] Failed to render order success template: %v", err))
+			app.logError(1, app.stageTrack("processDigiflazzTopUp", order.Invoice, "failed to render order success template"), slog.Any("error", err))
+			return nil
+		}
+
+		app.background(func() {
+			res, err := app.fonnte.SendTextMessage(order.OrderAccount.PhoneNumber, message, order.OrderAccount.CountryCode)
+			if err != nil {
+				app.appendOrderLogDBOnly(order.ID, order.Invoice, "processDigiflazzTopUp", fmt.Sprintf("[ERROR] Failed to send order success message: %v", err))
+				app.logError(1, app.stageTrack("processDigiflazzTopUp", order.Invoice, "failed to send order success message"), slog.Any("error", err), slog.Any("response", res))
+				return
+			}
+
+			app.appendOrderLogDBOnly(order.ID, order.Invoice, "processDigiflazzTopUp", "[Success] Order success message sent to user")
+		})
 
 		return nil
 

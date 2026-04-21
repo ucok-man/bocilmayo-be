@@ -1,0 +1,17 @@
+{{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}} - OTP Verifikasi Pendaftaran
+
+Halo{{if .Username}} {{.Username}}{{end}},
+
+Selamat datang. Untuk menyelesaikan pendaftaran akun, gunakan kode OTP berikut:
+
+Kode OTP: {{.OTP}}
+{{if .OTPExpiresAt}}Berlaku hingga: {{.OTPExpiresAt.Format "02-01-2006 15:04"}}
+{{end}}
+Penting:
+- Jangan bagikan OTP ke siapa pun.
+- Masukkan OTP hanya di halaman resmi {{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}}.
+
+Jika Anda tidak melakukan pendaftaran, abaikan pesan ini.
+
+{{if .SupportContact}}Butuh bantuan? Hubungi: {{.SupportContact}}
+{{end}}

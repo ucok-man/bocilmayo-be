@@ -33,13 +33,14 @@ const VERSION = "1.0.0"
 // @description     Type "Bearer" followed by a space and the token.
 
 type application struct {
-	config   Config
-	logger   *slog.Logger
-	models   *data.Models
-	duitku   *duitku.Client
-	fonnte   *fonnte.FonnteClient
-	storage  *r2storage.Storage
-	provider struct {
+	config    Config
+	logger    *slog.Logger
+	models    *data.Models
+	duitku    *duitku.Client
+	fonnte    *fonnte.FonnteClient
+	storage   *r2storage.Storage
+	templates *templateWrapper
+	provider  struct {
 		digiflazz *digiflazz.Client
 	}
 	wg sync.WaitGroup
@@ -67,12 +68,19 @@ func main() {
 	}
 	defer db.Close()
 
+	templateWrap, err := newTemplateWrapper()
+	if err != nil {
+		logger.Error("failed to initialize message templates", "error", err)
+		os.Exit(1)
+	}
+
 	app := &application{
-		config: cfg,
-		logger: logger,
-		models: data.NewModels(db),
-		duitku: mustNewDuitkuClient(cfg),
-		fonnte: fonnte.New(cfg.Fonnte.Tokens),
+		config:    cfg,
+		logger:    logger,
+		models:    data.NewModels(db),
+		duitku:    mustNewDuitkuClient(cfg),
+		fonnte:    fonnte.New(cfg.Fonnte.Tokens),
+		templates: templateWrap,
 		storage: r2storage.New(r2storage.Config{
 			AccountID:       cfg.R2.AccountID,
 			AccessKeyID:     cfg.R2.AccessKeyID,

@@ -199,3 +199,88 @@ func parseStackFrames(stack []byte) []StackFrame {
 func (app *application) stageTrack(fn, invoice, message string) string {
 	return fmt.Sprintf("[%s] [%s]: %s", fn, invoice, message)
 }
+
+func (app *application) logWithCallerSkip(level slog.Level, message string, callerSkip int, args ...any) {
+	if app.logger == nil {
+		return
+	}
+
+	pcs := make([]uintptr, 1)
+	pcCount := runtime.Callers(2+callerSkip, pcs)
+
+	var pc uintptr
+	if pcCount > 0 {
+		pc = pcs[0]
+	}
+
+	record := slog.NewRecord(time.Now(), level, message, pc)
+	record.Add(args...)
+
+	_ = app.logger.Handler().Handle(context.Background(), record)
+}
+
+func (app *application) appendOrderLogWithTerminal(orderID int64, invoice, scope, message string) {
+	if err := app.models.Orders.AppendLog(orderID, message); err != nil {
+		app.logWithCallerSkip(slog.LevelWarn,
+			app.stageTrack(scope, invoice, "failed to append order log"),
+			1,
+			slog.String("invoice", invoice),
+			slog.String("order_log", message),
+			slog.Any("error", err),
+		)
+		return
+	}
+
+	terminalMessage := app.stageTrack(scope, invoice, message)
+	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(message)), "[ERROR]") {
+		app.logWithCallerSkip(slog.LevelError, terminalMessage, 1, slog.String("invoice", invoice))
+		return
+	}
+
+	app.logWithCallerSkip(slog.LevelInfo, terminalMessage, 1, slog.String("invoice", invoice))
+}
+
+func (app *application) appendOrderLogDBOnly(orderID int64, invoice, scope, message string) {
+	if err := app.models.Orders.AppendLog(orderID, message); err != nil {
+		app.logWithCallerSkip(slog.LevelWarn,
+			app.stageTrack(scope, invoice, "failed to append order log"),
+			1,
+			slog.String("invoice", invoice),
+			slog.String("order_log", message),
+			slog.Any("error", err),
+		)
+	}
+}
+
+func (app *application) appendTopupLogWihTerminal(topupId int64, invoice, scope, message string) {
+	if err := app.models.Topups.AppendLog(topupId, message); err != nil {
+		app.logWithCallerSkip(slog.LevelWarn,
+			app.stageTrack(scope, invoice, "failed to append topup log"),
+			1,
+			slog.String("invoice", invoice),
+			slog.String("topup_log", message),
+			slog.Any("error", err),
+		)
+		return
+	}
+
+	terminalMessage := app.stageTrack(scope, invoice, message)
+	if strings.HasPrefix(strings.ToUpper(strings.TrimSpace(message)), "[ERROR]") {
+		app.logWithCallerSkip(slog.LevelError, terminalMessage, 1, slog.String("invoice", invoice))
+		return
+	}
+
+	app.logWithCallerSkip(slog.LevelInfo, terminalMessage, 1, slog.String("invoice", invoice))
+}
+
+func (app *application) appendTopupLogDBOnly(topupId int64, invoice, scope, message string) {
+	if err := app.models.Topups.AppendLog(topupId, message); err != nil {
+		app.logWithCallerSkip(slog.LevelWarn,
+			app.stageTrack(scope, invoice, "failed to append topup log"),
+			1,
+			slog.String("invoice", invoice),
+			slog.String("topup_log", message),
+			slog.Any("error", err),
+		)
+	}
+}

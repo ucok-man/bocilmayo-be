@@ -79,9 +79,19 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 	}
 
 	app.background(func() {
-		res, err := app.fonnte.SendOTPMessage(user.PhoneNumber, user.CountryCode, token.Value, data.ScopeOTPActivation)
+		message, err := app.renderMessageTemplate("user-otp-signup.tmpl", envelope{
+			"Username":     user.Username,
+			"OTP":          token.Value,
+			"OTPExpiresAt": token.Expiry,
+		})
 		if err != nil {
-			app.logger.Error("failed to send OTP message", "error", err, "response", res, "user_id", user.ID)
+			app.logger.Error("failed to render signup OTP template", "error", err, "user_id", user.ID)
+			return
+		}
+
+		res, err := app.fonnte.SendTextMessage(user.PhoneNumber, message, user.CountryCode)
+		if err != nil {
+			app.logger.Error("failed to send signup OTP message", "error", err, "response", res, "user_id", user.ID)
 		}
 	})
 
@@ -125,10 +135,40 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 		return app.ErrInvalidOTPCode()
 	}
 
+	user, err := app.models.Users.GetOneByID(dto.UserID)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to get user by id", ctx.Request())
+		}
+	}
+
+	user.Verified = true
+	err = app.models.Users.UpdateOne(user)
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to update user verification status", ctx.Request())
+	}
+
 	err = app.models.Tokens.DeleteManyForUser(data.ScopeOTPActivation, dto.UserID)
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to delete OTP tokens for user", ctx.Request())
 	}
+
+	message, err := app.renderMessageTemplate("user-welcome.tmpl", envelope{
+		"Username": user.Username,
+	})
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to render welcome template", ctx.Request())
+	}
+
+	app.background(func() {
+		res, sendErr := app.fonnte.SendTextMessage(user.PhoneNumber, message, user.CountryCode)
+		if sendErr != nil {
+			app.logger.Error("failed to send welcome message", "error", sendErr, "response", res, "user_id", user.ID)
+		}
+	})
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Account verified successfully"})
 }
@@ -221,7 +261,17 @@ func (app *application) frontRequestPasswordHandler(ctx *echo.Context) error {
 	}
 
 	app.background(func() {
-		res, err := app.fonnte.SendOTPMessage(user.PhoneNumber, user.CountryCode, token.Value, data.ScopePasswordReset)
+		message, err := app.renderMessageTemplate("user-otp-password-reset.tmpl", envelope{
+			"Username":     user.Username,
+			"OTP":          token.Value,
+			"OTPExpiresAt": token.Expiry,
+		})
+		if err != nil {
+			app.logger.Error("failed to render password reset OTP template", "error", err, "user_id", user.ID)
+			return
+		}
+
+		res, err := app.fonnte.SendTextMessage(user.PhoneNumber, message, user.CountryCode)
 		if err != nil {
 			app.logger.Error("failed to send password reset OTP message", "error", err, "response", res, "user_id", user.ID)
 		}

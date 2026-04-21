@@ -1,0 +1,21 @@
+{{if .AppName}}{{.AppName}}{{else}}Bocilmayo{{end}} - Top Up Berhasil
+
+Halo{{if .TopupAccount.Username}} {{.TopupAccount.Username}}{{end}},
+
+Pembayaran top up Anda sudah terverifikasi dan saldo berhasil ditambahkan.
+
+Detail Top Up
+- Invoice: {{.Invoice}}
+- Status: {{.Status}}
+{{if .TopupPayment.PaidAt}}- Waktu Pembayaran: {{.TopupPayment.PaidAt.Format "02-01-2006 15:04"}}
+{{end}}- Metode Pembayaran: {{.TopupPaymentMethod.Name}}
+
+Nominal
+- Nominal Top Up: Rp{{.TopupPayment.BaseAmount}}
+- Biaya Admin: Rp{{.TopupPayment.FeeAmount}}
+- Total Bayar: Rp{{.TopupPayment.TotalAmount}}
+
+Terima kasih. Selamat bertransaksi.
+
+{{if .SupportContact}}Bantuan: {{.SupportContact}}
+{{end}}
