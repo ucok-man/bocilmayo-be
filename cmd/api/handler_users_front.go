@@ -10,6 +10,15 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+func (app *application) frontGetOneOwnProfileHandler(ctx *echo.Context) error {
+	currentUser := app.contextGetUser(ctx)
+	if currentUser.IsAnonymous() {
+		return app.ErrAuthenticationRequired()
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"user": currentUser})
+}
+
 func (app *application) frontPatchUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil {

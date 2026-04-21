@@ -17,7 +17,7 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/duitku"
 )
 
-func (app *application) callbackDuitkuHandler(ctx *echo.Context) error {
+func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 	// Bind payload callback dari Duitku ke DTO khusus request.
 	var input dto.DuitkuCallbackRequest
 	if err := ctx.Bind(&input); err != nil {
@@ -244,6 +244,154 @@ func (app *application) callbackDuitkuHandler(ctx *echo.Context) error {
 	})
 }
 
+func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
+	var input dto.DuitkuCallbackRequest
+	if err := ctx.Bind(&input); err != nil {
+		return app.ErrBadRequest(err.Error())
+	}
+
+	input.MerchantCode = strings.TrimSpace(input.MerchantCode)
+	input.Amount = strings.TrimSpace(input.Amount)
+	input.MerchantOrderID = strings.TrimSpace(input.MerchantOrderID)
+	input.ProductDetail = strings.TrimSpace(input.ProductDetail)
+	input.AdditionalParam = strings.TrimSpace(input.AdditionalParam)
+	input.PaymentCode = strings.TrimSpace(input.PaymentCode)
+	input.ResultCode = strings.TrimSpace(input.ResultCode)
+	input.MerchantUserID = strings.TrimSpace(input.MerchantUserID)
+	input.Reference = strings.TrimSpace(input.Reference)
+	input.Signature = strings.TrimSpace(input.Signature)
+	input.PublisherOrderID = strings.TrimSpace(input.PublisherOrderID)
+	input.SPUserHash = strings.TrimSpace(input.SPUserHash)
+	input.SettlementDate = strings.TrimSpace(input.SettlementDate)
+	input.IssuerCode = strings.TrimSpace(input.IssuerCode)
+
+	if err := ctx.Validate(&input); err != nil {
+		return app.ErrFailedValidation(err)
+	}
+
+	payload := duitku.CallbackPayload{
+		MerchantCode:     input.MerchantCode,
+		Amount:           input.Amount,
+		MerchantOrderID:  input.MerchantOrderID,
+		ProductDetail:    input.ProductDetail,
+		AdditionalParam:  input.AdditionalParam,
+		PaymentCode:      input.PaymentCode,
+		ResultCode:       input.ResultCode,
+		MerchantUserID:   input.MerchantUserID,
+		Reference:        input.Reference,
+		Signature:        input.Signature,
+		PublisherOrderID: input.PublisherOrderID,
+		SPUserHash:       input.SPUserHash,
+		SettlementDate:   input.SettlementDate,
+		IssuerCode:       input.IssuerCode,
+	}
+
+	if !app.duitku.ValidateCallbackSignature(payload) {
+		return app.ErrForbidden(app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "invalid duitku callback signature"))
+	}
+
+	topup, err := app.models.Topups.GetOneByInvoice(payload.MerchantOrderID)
+	if err != nil {
+		if err == data.ErrRecordNotFound {
+			return app.ErrNotFoundRecord()
+		}
+		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to load topup by invoice"), ctx.Request())
+	}
+
+	log := fmt.Sprintf("[Duitku Callback] Status code: %s, Payment code: %s", payload.ResultCode, payload.PaymentCode)
+	if err := app.models.Topups.AppendLog(topup.ID, log); err != nil {
+		app.logError(1, app.stageTrack("callbackDuitkuTopUpHandler", topup.Invoice, "failed to append topup log"), slog.Any("error", err))
+	}
+
+	if topup.TopupPayment == nil || topup.TopupPayment.PaymentData == nil {
+		log = "[ERROR] Topup payment data is missing"
+		_ = app.models.Topups.AppendLog(topup.ID, log)
+
+		err := fmt.Errorf("topup payment data is missing for invoice %s", payload.MerchantOrderID)
+		msg := app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "topup payment data missing")
+		return app.ErrInternalServer(err, msg, ctx.Request())
+	}
+
+	transaction, err := app.duitku.CheckTransaction(ctx.Request().Context(), payload.MerchantOrderID)
+	if err != nil {
+		log = fmt.Sprintf("[ERROR] Failed to verify transaction status: %v", err)
+		_ = app.models.Topups.AppendLog(topup.ID, log)
+		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to check duitku transaction"), ctx.Request())
+	}
+
+	amount, err := strconv.ParseInt(strings.TrimSpace(transaction.Amount), 10, 64)
+	if err != nil {
+		log = fmt.Sprintf("[ERROR] Invalid transaction amount format: %v", err)
+		_ = app.models.Topups.AppendLog(topup.ID, log)
+		return app.ErrInternalServer(fmt.Errorf("invalid duitku transaction amount format: %w", err), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "invalid duitku transaction amount"), ctx.Request())
+	}
+	if amount != int64(topup.TopupPayment.TotalAmount) {
+		log = fmt.Sprintf("[ERROR] Amount mismatch: got %d, expected %d", amount, topup.TopupPayment.TotalAmount)
+		_ = app.models.Topups.AppendLog(topup.ID, log)
+		return app.ErrInternalServer(fmt.Errorf("duitku transaction amount mismatch: got %d want %d", amount, topup.TopupPayment.TotalAmount), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "duitku transaction amount mismatch"), ctx.Request())
+	}
+
+	paymentData := topup.TopupPayment.PaymentData
+	if paymentData == nil {
+		paymentData = &data.PaymentData{}
+	}
+	if paymentData.Data == nil {
+		paymentData.Data = &data.PaymentDetail{}
+	}
+	paymentData.MerchantOrderID = transaction.MerchantOrderID
+	if payload.PaymentCode != "" {
+		paymentData.PaymentMethodCode = payload.PaymentCode
+	}
+	paymentData.Channel = string(data.PaymentMethodProviderDuitku)
+	paymentData.Data.Provider = string(data.PaymentMethodProviderDuitku)
+	paymentData.Data.Reference = transaction.Reference
+	paymentData.Data.Amount = amount
+	paymentData.Data.StatusCode = transaction.StatusCode
+	paymentData.Data.StatusMessage = transaction.StatusMessage
+
+	status := app.mapDuitkuTopupStatus(transaction.StatusCode, transaction.StatusMessage)
+	wasAlreadySuccess := topup.Status == data.TopupStatusSuccess
+
+	var paidAt *time.Time
+	if app.isDuitkuPaidStatus(transaction.StatusCode, transaction.StatusMessage) {
+		now := time.Now().UTC()
+		paidAt = &now
+	}
+
+	topup.Status = status
+	topup.TopupPayment.PaidAt = paidAt
+	topup.TopupPayment.PaymentData = paymentData
+
+	if app.isDuitkuPaidStatus(transaction.StatusCode, transaction.StatusMessage) && !wasAlreadySuccess {
+		if topup.TopupAccount == nil || topup.TopupAccount.ReferenceID < 1 {
+			return app.ErrInternalServer(fmt.Errorf("missing topup account reference id for invoice %s", payload.MerchantOrderID), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "missing topup account reference id"), ctx.Request())
+		}
+
+		if err := app.models.Users.AddBalance(topup.TopupAccount.ReferenceID, int64(topup.TopupPayment.BaseAmount)); err != nil {
+			return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to add user balance"), ctx.Request())
+		}
+
+		log = fmt.Sprintf("[Success] User balance credited amount=%d user_id=%d", topup.TopupPayment.BaseAmount, topup.TopupAccount.ReferenceID)
+		_ = app.models.Topups.AppendLog(topup.ID, log)
+	}
+
+	if err := app.models.Topups.UpdateOne(topup); err != nil {
+		if err == data.ErrRecordNotFound {
+			return app.ErrNotFoundRecord()
+		}
+		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to update topup from duitku callback"), ctx.Request())
+	}
+
+	log = fmt.Sprintf("[Success] Duitku topup callback processed. Status: %s", status)
+	_ = app.models.Topups.AppendLog(topup.ID, log)
+
+	return ctx.JSON(http.StatusOK, envelope{
+		"message":           "duitku topup callback processed",
+		"merchant_order_id": transaction.MerchantOrderID,
+		"status":            status,
+	})
+}
+
 func (app *application) mapDuitkuTransactionStatus(statusCode, statusMessage string) data.OrderStatus {
 	code := strings.TrimSpace(statusCode)
 	message := strings.ToUpper(strings.TrimSpace(statusMessage))
@@ -266,6 +414,31 @@ func (app *application) mapDuitkuTransactionStatus(statusCode, statusMessage str
 		return data.OrderStatusCancelled
 	default:
 		return data.OrderStatusFailed
+	}
+}
+
+func (app *application) mapDuitkuTopupStatus(statusCode, statusMessage string) data.TopupStatus {
+	code := strings.TrimSpace(statusCode)
+	message := strings.ToUpper(strings.TrimSpace(statusMessage))
+
+	switch code {
+	case "00":
+		return data.TopupStatusSuccess
+	case "01":
+		return data.TopupStatusPending
+	case "02":
+		return data.TopupStatusCancelled
+	}
+
+	switch {
+	case strings.Contains(message, "SUCCESS"), strings.Contains(message, "PAID"), strings.Contains(message, "SETTLED"):
+		return data.TopupStatusSuccess
+	case strings.Contains(message, "PENDING"), strings.Contains(message, "PROCESS"):
+		return data.TopupStatusPending
+	case strings.Contains(message, "CANCEL"), strings.Contains(message, "EXPIRE"):
+		return data.TopupStatusCancelled
+	default:
+		return data.TopupStatusCancelled
 	}
 }
 

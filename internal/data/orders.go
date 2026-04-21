@@ -314,6 +314,122 @@ func (m OrderModel) GetOneByInvoice(invoice string) (*Order, error) {
 	return m.GetOneByID(orderID)
 }
 
+var GetMany_AllowedOrderSortFields = map[string]string{
+	"created_at": "o.created_at",
+	"updated_at": "o.updated_at",
+	"invoice":    "o.invoice",
+	"status":     "o.status",
+}
+
+func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
+	pagination := NormalizePagination(params.Pagination, 1, 10, 100)
+	page := pagination.Page
+	pageSize := pagination.PageSize
+
+	resolvedSort := ResolveSort(params.Sort, GetMany_AllowedOrderSortFields, "created_at", "DESC")
+	sortField := resolvedSort.Field
+	sortDirection := resolvedSort.Direction
+
+	where := NewSQLWhereBuilder()
+
+	searchTerm := strings.TrimSpace(params.Search)
+	if searchTerm != "" {
+		where.AddClause(
+			BuildFTSMatchClause("simple", []string{"o.invoice", "o.note"}, where.NextArgPos()),
+			searchTerm,
+		)
+	}
+
+	for _, filter := range params.Filters {
+		if filter.Field == "user_id" && filter.Operator == "=" {
+			if value, ok := filter.Value.(int64); ok {
+				where.AddClause(fmt.Sprintf("oa.reference_id = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "is_active" && filter.Operator == "=" {
+			if value, ok := filter.Value.(bool); ok {
+				where.AddClause(fmt.Sprintf("o.is_active = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "status" && filter.Operator == "=" {
+			if value, ok := filter.Value.(OrderStatus); ok {
+				where.AddClause(fmt.Sprintf("o.status = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "provider" && filter.Operator == "=" {
+			if value, ok := filter.Value.(string); ok {
+				where.AddClause(fmt.Sprintf("op.name = $%d", where.NextArgPos()), value)
+			}
+		}
+	}
+
+	whereClause := where.Clause()
+	args := where.Args()
+	argPos := where.NextArgPos()
+
+	countQuery := fmt.Sprintf(`
+		select count(*)
+		from orders o
+		join order_accounts oa on oa.id = o.order_account_id
+		join order_providers op on op.id = o.order_provider_id
+		where %s`, whereClause)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	var totalRecords int
+	if err := m.db.QueryRowContext(ctx, countQuery, args...).Scan(&totalRecords); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	baseQuery := fmt.Sprintf(`
+		select o.id
+		from orders o
+		join order_accounts oa on oa.id = o.order_account_id
+		join order_providers op on op.id = o.order_provider_id
+		where %s
+		order by %s %s`, whereClause, sortField, sortDirection)
+	dataQuery := baseQuery
+	dataArgs := args
+	if !params.BypassPagination {
+		dataQuery = fmt.Sprintf(`
+			%s
+			limit $%d offset $%d`, baseQuery, argPos, argPos+1)
+		dataArgs = append(dataArgs, pageSize, (page-1)*pageSize)
+	}
+
+	rows, err := m.db.QueryContext(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, Metadata{}, err
+	}
+	defer rows.Close()
+
+	orders := make([]*Order, 0)
+	for rows.Next() {
+		var orderID int64
+		if err := rows.Scan(&orderID); err != nil {
+			return nil, Metadata{}, err
+		}
+
+		order, err := m.GetOneByID(orderID)
+		if err != nil {
+			return nil, Metadata{}, err
+		}
+
+		orders = append(orders, order)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, err
+	}
+
+	metadata := calculateMetadataForQuery(totalRecords, page, pageSize, params.BypassPagination)
+	return orders, metadata, nil
+}
+
 func (m OrderModel) UpdateOne(order *Order) error {
 	if order == nil {
 		return fmt.Errorf("order is nil")
@@ -574,6 +690,32 @@ where id = $8`,
 	return nil
 }
 
+func (m OrderModel) DeleteOneSoft(id int64) error {
+	if id < 1 {
+		return fmt.Errorf("id is required")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `update orders set is_active = false, updated_at = now(), version = version + 1 where id = $1 and is_active = true`
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}
+
 func (m OrderModel) GetOneByID(id int64) (*Order, error) {
 	if id < 1 {
 		return nil, fmt.Errorf("id is required")
@@ -736,6 +878,26 @@ func (m OrderModel) GetOneByID(id int64) (*Order, error) {
 	order.OrderPayment = &payment
 
 	return &order, nil
+}
+
+func (m OrderModel) GetOneOwnByID(id int64, userID int64) (*Order, error) {
+	if id < 1 {
+		return nil, fmt.Errorf("id is required")
+	}
+	if userID < 1 {
+		return nil, fmt.Errorf("user id is required")
+	}
+
+	order, err := m.GetOneByID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	if order.OrderAccount == nil || order.OrderAccount.ReferenceID != userID {
+		return nil, ErrRecordNotFound
+	}
+
+	return order, nil
 }
 
 func (m OrderModel) AppendLog(orderID int64, log string) error {

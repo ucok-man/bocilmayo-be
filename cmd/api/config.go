@@ -31,12 +31,14 @@ type Config struct {
 		MaxIdleTime time.Duration `mapstructure:"DB_MAX_IDLE_TIME" validate:"required,min=1s"`
 	} `mapstructure:",squash"`
 	Duitku struct {
-		MerchantCode string `mapstructure:"DUITKU_MERCHANT_CODE" validate:"required"`
-		APIKey       string `mapstructure:"DUITKU_API_KEY" validate:"required"`
-		BaseURL      string `mapstructure:"DUITKU_BASE_URL" validate:"omitempty,url"`
-		CallbackURL  string `mapstructure:"DUITKU_CALLBACK_URL" validate:"required,url"`
-		ReturnURL    string `mapstructure:"DUITKU_RETURN_URL" validate:"required,url"`
-		ExpiryPeriod int    `mapstructure:"DUITKU_EXPIRY_PERIOD" validate:"required,min=1"`
+		MerchantCode     string `mapstructure:"DUITKU_MERCHANT_CODE" validate:"required"`
+		APIKey           string `mapstructure:"DUITKU_API_KEY" validate:"required"`
+		BaseURL          string `mapstructure:"DUITKU_BASE_URL" validate:"omitempty,url"`
+		OrderCallbackURL string `mapstructure:"DUITKU_ORDER_CALLBACK_URL" validate:"required,url"`
+		OrderReturnURL   string `mapstructure:"DUITKU_ORDER_RETURN_URL" validate:"required,url"`
+		TopupCallbackURL string `mapstructure:"DUITKU_TOPUP_CALLBACK_URL" validate:"required,url"`
+		TopupReturnURL   string `mapstructure:"DUITKU_TOPUP_RETURN_URL" validate:"required,url"`
+		ExpiryPeriod     int    `mapstructure:"DUITKU_EXPIRY_PERIOD" validate:"required,min=1"`
 	} `mapstructure:",squash"`
 	Digiflazz struct {
 		Username      string `mapstructure:"DIGIFLAZZ_USERNAME" validate:"required"`
@@ -77,8 +79,10 @@ func NewConfig() (Config, error) {
 	pflag.String("duitku-merchant-code", "", "Duitku merchant code")
 	pflag.String("duitku-api-key", "", "Duitku API key")
 	pflag.String("duitku-base-url", "", "Duitku base URL")
-	pflag.String("duitku-callback-url", "", "Duitku callback URL")
-	pflag.String("duitku-return-url", "", "Duitku return URL")
+	pflag.String("duitku-order-callback-url", "", "Duitku order callback URL")
+	pflag.String("duitku-order-return-url", "", "Duitku order return URL")
+	pflag.String("duitku-topup-callback-url", "", "Duitku topup callback URL")
+	pflag.String("duitku-topup-return-url", "", "Duitku topup return URL")
 	pflag.Int("duitku-expiry-period", 10, "Duitku payment expiry period in minutes")
 	pflag.String("digiflazz-username", "", "Digiflazz username")
 	pflag.String("digiflazz-api-key", "", "Digiflazz API key")
@@ -113,8 +117,10 @@ func NewConfig() (Config, error) {
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_MERCHANT_CODE")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_API_KEY")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_BASE_URL (optional; defaults to sandbox in non-production and passport in production)")
-		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_CALLBACK_URL")
-		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_RETURN_URL")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_ORDER_CALLBACK_URL")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_ORDER_RETURN_URL")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_TOPUP_CALLBACK_URL")
+		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_TOPUP_RETURN_URL")
 		fmt.Fprintln(w, "      BOCILMAYO_DUITKU_EXPIRY_PERIOD (optional; defaults to 10 minutes)")
 		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_USERNAME")
 		fmt.Fprintln(w, "      BOCILMAYO_DIGIFLAZZ_API_KEY")
@@ -143,8 +149,10 @@ func NewConfig() (Config, error) {
 		"DUITKU_MERCHANT_CODE":     "duitku-merchant-code",
 		"DUITKU_API_KEY":           "duitku-api-key",
 		"DUITKU_BASE_URL":          "duitku-base-url",
-		"DUITKU_CALLBACK_URL":      "duitku-callback-url",
-		"DUITKU_RETURN_URL":        "duitku-return-url",
+		"DUITKU_ORDER_CALLBACK_URL": "duitku-order-callback-url",
+		"DUITKU_ORDER_RETURN_URL":   "duitku-order-return-url",
+		"DUITKU_TOPUP_CALLBACK_URL": "duitku-topup-callback-url",
+		"DUITKU_TOPUP_RETURN_URL":   "duitku-topup-return-url",
 		"DUITKU_EXPIRY_PERIOD":     "duitku-expiry-period",
 		"DIGIFLAZZ_USERNAME":       "digiflazz-username",
 		"DIGIFLAZZ_API_KEY":        "digiflazz-api-key",

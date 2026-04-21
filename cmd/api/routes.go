@@ -31,149 +31,174 @@ func (app *application) routes() http.Handler {
 
 	// Health Routes
 	v1.GET("/healthcheck", app.healthcheckHandler)
-	v1.POST("/callback/duitku", app.callbackDuitkuHandler)
+	v1.GET("/callback/duitku/topup", app.callbackDuitkuTopUpHandler)
+	v1.POST("/callback/duitku/topup", app.callbackDuitkuTopUpHandler)
+	v1.POST("/callback/duitku/order", app.callbackDuitkuOrderHandler)
 	v1.POST("/callback/digiflazz/:invoice", app.callbackDigiflazzHandler)
 
-	{
-		// Common routes
-		common := v1.Group("")
-		common.POST("/assets/images", app.commonUploadImageHandler)
-		common.DELETE("/assets/images", app.commonDeleteImageHandler)
-	}
+	/* ------------------------- Asset routes ------------------------- */
+	common := v1.Group("")
+	common.POST("/assets/images", app.commonUploadImageHandler)
+	common.DELETE("/assets/images", app.commonDeleteImageHandler)
 
-	{
-		// front public routes
-		frontPublic := v1.Group("")
-		{
-			// Auth routes
-			frontPublic.POST("/signup", app.frontSignUpHandler)
-			frontPublic.POST("/signin", app.frontSignInHandler)
-			frontPublic.POST("/activate-account", app.frontActivateAccountHandler)
-			frontPublic.POST("/request-otp", app.frontRequestOTPHandler)
-			frontPublic.POST("/request-password", app.frontRequestPasswordHandler)
-			frontPublic.POST("/reset-password", app.frontResetPasswordHandler)
-		}
+	/* ---------------------- Front Public Routes --------------------- */
+	frontPublic := v1.Group("")
 
-		{
-			// orders routes
-			frontPublic.POST("/orders", app.frontCreateOrderHandler)
-		}
+	// Auth Routes
+	frontPublic.POST("/signup", app.frontSignUpHandler)
+	frontPublic.POST("/signin", app.frontSignInHandler)
+	frontPublic.POST("/activate-account", app.frontActivateAccountHandler)
+	frontPublic.POST("/request-otp", app.frontRequestOTPHandler)
+	frontPublic.POST("/request-password", app.frontRequestPasswordHandler)
+	frontPublic.POST("/reset-password", app.frontResetPasswordHandler)
 
-		// front protected routes
-		frontPrivate := v1.Group("")
-		frontPrivate.Use(app.withRequeireAuthentication())
+	// Games Routes
+	frontPublic.GET("/games", app.commonGetManyGamesHandler)
+	frontPublic.GET("/games/:id", app.commonGetOneGameHandler)
 
-		{
-			// Auth routes
-			frontPrivate.POST("/signout", app.signOutHandler)
-		}
+	// Game Categories Routes
+	frontPublic.GET("/game-categories", app.commonGetManyGameCategoriesHandler)
+	frontPublic.GET("/game-categories/:id", app.commonGetOneGameCategoryHandler)
 
-		{
-			// Users routes
-			frontPrivate.PATCH("/user/:id", app.frontPatchUserHandler)
-		}
+	// Game Genres Routes
+	frontPublic.GET("/game-genres", app.commonGetManyGameGenresHandler)
+	frontPublic.GET("/game-genres/:id", app.commonGetOneGameGenreHandler)
 
-		{
-			// Games routes
-			frontPrivate.GET("/games", app.commonGetManyGamesHandler)
-			frontPrivate.GET("/games/:id", app.commonGetOneGameHandler)
-		}
-	}
+	// Product Categories Routes
+	frontPublic.GET("/product-categories", app.commonGetManyProductCategoriesHandler)
+	frontPublic.GET("/product-categories/:id", app.commonGetOneProductCategoryHandler)
 
-	{
-		// dashboard public routes
-		dashboardPublic := v1.Group("/dashboard")
-		{
-			// Auth routes
-			dashboardPublic.POST("/signin", app.dashboardSignInHandler)
-		}
+	// Product Providers Routes
+	frontPublic.GET("/product-providers", app.commonGetManyProductProvidersHandler)
+	frontPublic.GET("/product-providers/:id", app.commonGetOneProductProviderHandler)
 
-		// dashboard protected routes
-		dashboardPrivate := v1.Group("/dashboard")
-		dashboardPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
-		{
-			// Auth routes
-			dashboardPrivate.POST("/signout", app.signOutHandler)
-		}
+	// Products Routes
+	frontPublic.GET("/products", app.commonGetManyProductsHandler)
+	frontPublic.GET("/products/:id", app.commonGetOneProductHandler)
 
-		{
-			// roles routes
-			dashboardPrivate.GET("/roles", app.dashboardGetManyRolesHandler)
-			dashboardPrivate.GET("/roles/:id", app.dashboardGetOneRoleHandler)
-			dashboardPrivate.POST("/roles", app.dashboardCreateRoleHandler)
-			dashboardPrivate.PATCH("/roles/:id", app.dashboardPatchRoleHandler)
-			dashboardPrivate.DELETE("/roles/:id", app.dashboardDeleteRoleHandler)
-		}
+	// Payment Methods Routes
+	frontPublic.GET("/payment-methods", app.commonGetManyPaymentMethodsHandler)
+	frontPublic.GET("/payment-methods/:id", app.commonGetOnePaymentMethodHandler)
 
-		{
-			// permissions routes
-			dashboardPrivate.GET("/permissions", app.dashboardGetManyPermissionsHandler)
-			dashboardPrivate.GET("/permissions/:id", app.dashboardGetOnePermissionHandler)
-		}
+	// Orders Routes
+	frontPublic.POST("/orders", app.frontCreateOrderHandler)
+	frontPublic.GET("/orders/:invoice", app.frontGetOneInvoiceOrderHandler)
 
-		{
-			// Users routes
-			dashboardPrivate.GET("/users", app.dashboardGetManyUsersHandler)
-			dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)
-			dashboardPrivate.POST("/users", app.dashboardCreateUserHandler)
-			dashboardPrivate.PATCH("/users/:id", app.dashboardPatchUserHandler)
-			dashboardPrivate.DELETE("/users/:id", app.dashboardDeleteUserHandler)
-		}
+	/* --------------------- Front Private Routes --------------------- */
+	frontPrivate := v1.Group("")
+	frontPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
 
-		{
-			// Games routes
-			dashboardPrivate.GET("/games", app.commonGetManyGamesHandler)
-			dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
-			dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
-			dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
-			dashboardPrivate.DELETE("/games/:id", app.dashboardDeleteGameHandler)
-		}
+	// Auth routes
+	frontPrivate.POST("/signout", app.signOutHandler)
 
-		{
-			// Game Categories routes
-			dashboardPrivate.GET("/game-categories", app.commonGetManyGameCategoriesHandler)
-			dashboardPrivate.GET("/game-categories/:id", app.commonGetOneGameCategoryHandler)
-			dashboardPrivate.POST("/game-categories", app.dashboardCreateGameCategoryHandler)
-			dashboardPrivate.PATCH("/game-categories/:id", app.dashboardPatchGameCategoryHandler)
-			dashboardPrivate.DELETE("/game-categories/:id", app.dashboardDeleteGameCategoryHandler)
-		}
+	// Users routes
+	frontPrivate.GET("/users/me", app.frontGetOneOwnProfileHandler)
+	frontPrivate.PATCH("/user/:id", app.frontPatchUserHandler)
 
-		{
-			// Game Genres routes
-			dashboardPrivate.GET("/game-genres", app.commonGetManyGameGenresHandler)
-			dashboardPrivate.GET("/game-genres/:id", app.commonGetOneGameGenreHandler)
-			dashboardPrivate.POST("/game-genres", app.dashboardCreateGameGenreHandler)
-			dashboardPrivate.PATCH("/game-genres/:id", app.dashboardPatchGameGenreHandler)
-			dashboardPrivate.DELETE("/game-genres/:id", app.dashboardDeleteGameGenreHandler)
-		}
+	// Topups routes
+	frontPrivate.POST("/topups", app.frontCreateTopupHandler)
+	frontPrivate.GET("/topups", app.frontGetAllOwnTopupsHandler)
+	frontPrivate.GET("/topups/:id", app.frontGetOneOwnIdTopupHandler)
 
-		{
-			// Product Categories routes
-			dashboardPrivate.GET("/product-categories", app.commonGetManyProductCategoriesHandler)
-			dashboardPrivate.GET("/product-categories/:id", app.commonGetOneProductCategoryHandler)
-			dashboardPrivate.POST("/product-categories", app.dashboardCreateProductCategoryHandler)
-			dashboardPrivate.PATCH("/product-categories/:id", app.dashboardPatchProductCategoryHandler)
-			dashboardPrivate.DELETE("/product-categories/:id", app.dashboardDeleteProductCategoryHandler)
-		}
+	/* -------------------- Dashboard Public Routes ------------------- */
+	dashboardPublic := v1.Group("/dashboard")
 
-		{
-			// Product Providers routes
-			dashboardPrivate.GET("/product-providers", app.commonGetManyProductProvidersHandler)
-			dashboardPrivate.GET("/product-providers/:id", app.commonGetOneProductProviderHandler)
-			dashboardPrivate.POST("/product-providers", app.dashboardCreateProductProviderHandler)
-			dashboardPrivate.PATCH("/product-providers/:id", app.dashboardPatchProductProviderHandler)
-			dashboardPrivate.DELETE("/product-providers/:id", app.dashboardDeleteProductProviderHandler)
-		}
+	// Auth routes
+	dashboardPublic.POST("/signin", app.dashboardSignInHandler)
 
-		{
-			// Products routes
-			dashboardPrivate.GET("/products", app.commonGetManyProductsHandler)
-			dashboardPrivate.GET("/products/:id", app.commonGetOneProductHandler)
-			dashboardPrivate.POST("/products", app.dashboardCreateProductHandler)
-			dashboardPrivate.PATCH("/products/:id", app.dashboardPatchProductHandler)
-			dashboardPrivate.DELETE("/products/:id", app.dashboardDeleteProductHandler)
-		}
-	}
+	/* ------------------- Dashboard Private Routes ------------------- */
+	dashboardPrivate := v1.Group("/dashboard")
+	dashboardPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
+
+	// Auth Routes
+	dashboardPrivate.POST("/signout", app.signOutHandler)
+	dashboardPrivate.GET("/statistik", app.dashboardGetStatistikHandler)
+
+	// Roles Routes
+	dashboardPrivate.GET("/roles", app.dashboardGetManyRolesHandler)
+	dashboardPrivate.GET("/roles/:id", app.dashboardGetOneRoleHandler)
+	dashboardPrivate.POST("/roles", app.dashboardCreateRoleHandler)
+	dashboardPrivate.PATCH("/roles/:id", app.dashboardPatchRoleHandler)
+	dashboardPrivate.DELETE("/roles/:id", app.dashboardDeleteRoleHandler)
+
+	// Permissions routes
+	dashboardPrivate.GET("/permissions", app.dashboardGetManyPermissionsHandler)
+	dashboardPrivate.GET("/permissions/:id", app.dashboardGetOnePermissionHandler)
+
+	// Users routes
+	dashboardPrivate.GET("/users", app.dashboardGetManyUsersHandler)
+	dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)
+	dashboardPrivate.POST("/users", app.dashboardCreateUserHandler)
+	dashboardPrivate.PATCH("/users/:id", app.dashboardPatchUserHandler)
+	dashboardPrivate.DELETE("/users/:id", app.dashboardDeleteUserHandler)
+
+	// Games routes
+	dashboardPrivate.GET("/games", app.commonGetManyGamesHandler)
+	dashboardPrivate.GET("/games/:id", app.commonGetOneGameHandler)
+	dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
+	dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
+	dashboardPrivate.DELETE("/games/:id", app.dashboardDeleteGameHandler)
+
+	// Game Categories routes
+	dashboardPrivate.GET("/game-categories", app.commonGetManyGameCategoriesHandler)
+	dashboardPrivate.GET("/game-categories/:id", app.commonGetOneGameCategoryHandler)
+	dashboardPrivate.POST("/game-categories", app.dashboardCreateGameCategoryHandler)
+	dashboardPrivate.PATCH("/game-categories/:id", app.dashboardPatchGameCategoryHandler)
+	dashboardPrivate.DELETE("/game-categories/:id", app.dashboardDeleteGameCategoryHandler)
+
+	// Game Genres routes
+	dashboardPrivate.GET("/game-genres", app.commonGetManyGameGenresHandler)
+	dashboardPrivate.GET("/game-genres/:id", app.commonGetOneGameGenreHandler)
+	dashboardPrivate.POST("/game-genres", app.dashboardCreateGameGenreHandler)
+	dashboardPrivate.PATCH("/game-genres/:id", app.dashboardPatchGameGenreHandler)
+	dashboardPrivate.DELETE("/game-genres/:id", app.dashboardDeleteGameGenreHandler)
+
+	// Product Categories routes
+	dashboardPrivate.GET("/product-categories", app.commonGetManyProductCategoriesHandler)
+	dashboardPrivate.GET("/product-categories/:id", app.commonGetOneProductCategoryHandler)
+	dashboardPrivate.POST("/product-categories", app.dashboardCreateProductCategoryHandler)
+	dashboardPrivate.PATCH("/product-categories/:id", app.dashboardPatchProductCategoryHandler)
+	dashboardPrivate.DELETE("/product-categories/:id", app.dashboardDeleteProductCategoryHandler)
+
+	// Product Providers routes
+	dashboardPrivate.GET("/product-providers", app.commonGetManyProductProvidersHandler)
+	dashboardPrivate.GET("/product-providers/:id", app.commonGetOneProductProviderHandler)
+	dashboardPrivate.POST("/product-providers", app.dashboardCreateProductProviderHandler)
+	dashboardPrivate.PATCH("/product-providers/:id", app.dashboardPatchProductProviderHandler)
+	dashboardPrivate.DELETE("/product-providers/:id", app.dashboardDeleteProductProviderHandler)
+
+	// Products routes
+	dashboardPrivate.GET("/products", app.commonGetManyProductsHandler)
+	dashboardPrivate.GET("/products/:id", app.commonGetOneProductHandler)
+	dashboardPrivate.POST("/products", app.dashboardCreateProductHandler)
+	dashboardPrivate.PATCH("/products/:id", app.dashboardPatchProductHandler)
+	dashboardPrivate.DELETE("/products/:id", app.dashboardDeleteProductHandler)
+
+	// Payment Methods routes
+	dashboardPrivate.GET("/payment-methods", app.commonGetManyPaymentMethodsHandler)
+	dashboardPrivate.GET("/payment-methods/:id", app.commonGetOnePaymentMethodHandler)
+	dashboardPrivate.POST("/payment-methods", app.dashboardCreatePaymentMethodHandler)
+	dashboardPrivate.PATCH("/payment-methods/:id", app.dashboardPatchPaymentMethodHandler)
+	dashboardPrivate.DELETE("/payment-methods/:id", app.dashboardDeletePaymentMethodHandler)
+
+	// Payment Method Categories routes
+	dashboardPrivate.GET("/payment-method-categories", app.commonGetManyPaymentMethodCategoriesHandler)
+	dashboardPrivate.GET("/payment-method-categories/:id", app.commonGetOnePaymentMethodCategoryHandler)
+	dashboardPrivate.POST("/payment-method-categories", app.dashboardCreatePaymentMethodCategoryHandler)
+	dashboardPrivate.PATCH("/payment-method-categories/:id", app.dashboardPatchPaymentMethodCategoryHandler)
+	dashboardPrivate.DELETE("/payment-method-categories/:id", app.dashboardDeletePaymentMethodCategoryHandler)
+
+	// Topups routes
+	dashboardPrivate.GET("/topups", app.dashboardGetAllTopupsHandler)
+	dashboardPrivate.GET("/topups/:id", app.dashboardGetOneIdTopupHandler)
+	dashboardPrivate.PATCH("/topups/:id", app.dashboardPatchTopupHandler)
+	dashboardPrivate.DELETE("/topups/:id", app.dashboardDeleteTopupHandler)
+
+	// Orders routes
+	dashboardPrivate.GET("/orders", app.dashboardGetAllOrdersHandler)
+	dashboardPrivate.GET("/orders/:id", app.dashboardGetOneIdOrderHandler)
+	dashboardPrivate.PATCH("/orders/:id", app.dashboardPatchOrderHandler)
+	dashboardPrivate.DELETE("/orders/:id", app.dashboardDeleteOrderHandler)
 
 	return ec
 }

@@ -24,6 +24,7 @@ type UserModeler interface {
 	GetOneForToken(scope Scope, tokenValue string) (*User, error)
 	GetMany(params QueryOptions) ([]*User, Metadata, error)
 	GetManyForRole(roleID int64) ([]*User, error)
+	AddBalance(id int64, amount int64) error
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
 }
@@ -137,9 +138,23 @@ type PaymentMethodModeler interface {
 type OrderModeler interface {
 	InsertOne(order *Order) error
 	GetOneByInvoice(invoice string) (*Order, error)
+	GetMany(params QueryOptions) ([]*Order, Metadata, error)
 	UpdateOne(order *Order) error
+	DeleteOneSoft(id int64) error
 	GetOneByID(id int64) (*Order, error)
+	GetOneOwnByID(id int64, userID int64) (*Order, error)
 	AppendLog(orderID int64, log string) error
+}
+
+type TopupModeler interface {
+	InsertOne(topup *Topup) error
+	GetOneByInvoice(invoice string) (*Topup, error)
+	GetMany(params QueryOptions) ([]*Topup, Metadata, error)
+	UpdateOne(topup *Topup) error
+	DeleteOneSoft(id int64) error
+	GetOneByID(id int64) (*Topup, error)
+	GetOneOwnByID(id int64, userID int64) (*Topup, error)
+	AppendLog(topupID int64, log string) error
 }
 
 type Models struct {
@@ -156,6 +171,7 @@ type Models struct {
 	PaymentMethodCategories PaymentMethodCategoryModeler
 	PaymentMethods          PaymentMethodModeler
 	Orders                  OrderModeler
+	Topups                  TopupModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -173,5 +189,6 @@ func NewModels(db *sql.DB) *Models {
 	m.PaymentMethodCategories = PaymentMethodCategoryModel{db: db, models: m}
 	m.PaymentMethods = PaymentMethodModel{db: db, models: m}
 	m.Orders = OrderModel{db: db, models: m}
+	m.Topups = TopupModel{db: db, models: m}
 	return m
 }

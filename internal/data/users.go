@@ -288,6 +288,38 @@ func (m UserModel) GetMany(params QueryOptions) ([]*User, Metadata, error) {
 	return users, metadata, nil
 }
 
+func (m UserModel) AddBalance(id int64, amount int64) error {
+	if id < 1 {
+		return fmt.Errorf("user id is required")
+	}
+	if amount <= 0 {
+		return fmt.Errorf("amount must be greater than zero")
+	}
+
+	query := `update users
+set balance = balance + $1, updated_at = now(), version = version + 1
+where id = $2 and is_active = true`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, amount, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}
+
 func (m UserModel) GetManyForRole(roleID int64) ([]*User, error) {
 	query := `
 	select u.id, u.created_at, u.updated_at, u.is_active, u.version,

@@ -175,6 +175,12 @@ func (m PaymentMethodModel) GetMany(params QueryOptions) ([]*PaymentMethod, Meta
 				where.AddClause(fmt.Sprintf("pm.payment_method_category_id = $%d", where.NextArgPos()), value)
 			}
 		}
+
+		if filter.Field == "provider" && filter.Operator == "=" {
+			if value, ok := filter.Value.(PaymentMethodProvider); ok {
+				where.AddClause(fmt.Sprintf("pm.provider = $%d", where.NextArgPos()), value)
+			}
+		}
 	}
 
 	whereClause := where.Clause()
