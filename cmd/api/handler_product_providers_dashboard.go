@@ -10,6 +10,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardCreateProductProviderHandler godoc
+// @Summary     Create product provider
+// @Description Create a new product provider
+// @Tags        Product Providers
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreateProductProviderDTO true "Create product provider payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/product-providers [post]
 func (app *application) dashboardCreateProductProviderHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreateProductProviderDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -32,6 +46,23 @@ func (app *application) dashboardCreateProductProviderHandler(ctx *echo.Context)
 	return ctx.JSON(http.StatusCreated, envelope{"product_provider": provider})
 }
 
+// dashboardPatchProductProviderHandler godoc
+// @Summary     Update product provider
+// @Description Update product provider by ID
+// @Tags        Product Providers
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Product Provider ID"
+// @Param       body body dto.DashboardPatchProductProviderDTO true "Patch product provider payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/product-providers/{id} [patch]
 func (app *application) dashboardPatchProductProviderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -80,6 +111,19 @@ func (app *application) dashboardPatchProductProviderHandler(ctx *echo.Context) 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Product provider updated successfully"})
 }
 
+// dashboardDeleteProductProviderHandler godoc
+// @Summary     Delete product provider
+// @Description Soft delete product provider by ID
+// @Tags        Product Providers
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Product Provider ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/product-providers/{id} [delete]
 func (app *application) dashboardDeleteProductProviderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

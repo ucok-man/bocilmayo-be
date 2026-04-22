@@ -87,4 +87,6 @@ drop table if exists order_payment_methods cascade;
 drop table if exists order_games cascade;
 drop table if exists order_products cascade;
 drop table if exists order_accounts cascade;
+drop table if exists order_providers cascade;
 drop type if exists order_status_enum;
+

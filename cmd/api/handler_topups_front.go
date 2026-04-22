@@ -15,6 +15,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/duitku"
 )
 
+// frontCreateTopupHandler godoc
+// @Summary     Create topup
+// @Description Create a new balance topup transaction for authenticated user
+// @Tags        Topups
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.CreateTopupRequest true "Create topup payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /topups [post]
 func (app *application) frontCreateTopupHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 	if user.IsAnonymous() {
@@ -124,6 +138,19 @@ func (app *application) frontCreateTopupHandler(ctx *echo.Context) error {
 	})
 }
 
+// frontGetOneOwnIdTopupHandler godoc
+// @Summary     Get own topup by ID
+// @Description Get authenticated user topup detail by numeric ID
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Topup ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /topups/{id} [get]
 func (app *application) frontGetOneOwnIdTopupHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 
@@ -155,6 +182,18 @@ func (app *application) frontGetOneOwnIdTopupHandler(ctx *echo.Context) error {
 	})
 }
 
+// frontGetAllOwnTopupsHandler godoc
+// @Summary     Get own topups
+// @Description List authenticated user topups with filter and pagination
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /topups [get]
 func (app *application) frontGetAllOwnTopupsHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 	if user.IsAnonymous() {

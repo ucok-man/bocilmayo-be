@@ -9,6 +9,19 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// commonGetOneUserHandler godoc
+// @Summary     Get one user
+// @Description Get user detail by ID
+// @Tags        Users
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "User ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users/{id} [get]
 func (app *application) commonGetOneUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

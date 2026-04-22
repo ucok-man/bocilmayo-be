@@ -11,6 +11,17 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// commonGetManyGamesHandler godoc
+// @Summary     Get many games
+// @Description List games with filter and pagination
+// @Tags        Games
+// @Produce     json
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /games [get]
+// @Router      /dashboard/games [get]
 func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 	var input dto.CommonGetAllGamesQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -100,6 +111,18 @@ func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 	})
 }
 
+// commonGetOneGameHandler godoc
+// @Summary     Get one game
+// @Description Get game detail by ID
+// @Tags        Games
+// @Produce     json
+// @Param       id path int true "Game ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /games/{id} [get]
+// @Router      /dashboard/games/{id} [get]
 func (app *application) commonGetOneGameHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

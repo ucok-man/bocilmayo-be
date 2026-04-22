@@ -69,9 +69,9 @@ func (app *application) signinHelper(ctx *echo.Context, permission data.Permissi
 // @Tags        Auth
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} swaggerMessageResponse
-// @Failure     401 {object} swaggerErrorEnvelope
-// @Failure     500 {object} swaggerErrorEnvelope
+// @Success     200 {string} string "OK"
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /signout [post]
 // @Router      /dashboard/signout [post]
 func (app *application) signOutHandler(ctx *echo.Context) error {

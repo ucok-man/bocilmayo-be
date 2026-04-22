@@ -11,6 +11,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardCreateUserHandler godoc
+// @Summary     Create user
+// @Description Create a new user from dashboard
+// @Tags        Users
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreateUserDTO true "Create user payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users [post]
 func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreateUserDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -97,6 +111,23 @@ func (app *application) resolveUserRoles(requestedRoles []string, ctx *echo.Cont
 	return roleIDs, nil
 }
 
+// dashboardPatchUserHandler godoc
+// @Summary     Update user
+// @Description Update user data from dashboard
+// @Tags        Users
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "User ID"
+// @Param       body body dto.DashboardPatchUserDTO true "Patch user payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users/{id} [patch]
 func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -179,6 +210,19 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "User updated successfully"})
 }
 
+// dashboardDeleteUserHandler godoc
+// @Summary     Delete user
+// @Description Soft delete user by ID from dashboard
+// @Tags        Users
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "User ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users/{id} [delete]
 func (app *application) dashboardDeleteUserHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -198,6 +242,18 @@ func (app *application) dashboardDeleteUserHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "User removed successfully"})
 }
 
+// dashboardGetManyUsersHandler godoc
+// @Summary     Get many users
+// @Description List users with filter, search, sorting, and pagination
+// @Tags        Users
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users [get]
 func (app *application) dashboardGetManyUsersHandler(ctx *echo.Context) error {
 	var input dto.DashboardGetManyUsersQueryDTO
 	if err := ctx.Bind(&input); err != nil {

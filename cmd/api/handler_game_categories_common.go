@@ -11,6 +11,17 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// commonGetManyGameCategoriesHandler godoc
+// @Summary     Get many game categories
+// @Description List game categories with filter and pagination
+// @Tags        Game Categories
+// @Produce     json
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /game-categories [get]
+// @Router      /dashboard/game-categories [get]
 func (app *application) commonGetManyGameCategoriesHandler(ctx *echo.Context) error {
 	var input dto.CommonGetAllGameCategoriesQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -70,6 +81,18 @@ func (app *application) commonGetManyGameCategoriesHandler(ctx *echo.Context) er
 	return ctx.JSON(http.StatusOK, envelope{"game_categories": categories})
 }
 
+// commonGetOneGameCategoryHandler godoc
+// @Summary     Get one game category
+// @Description Get game category detail by ID
+// @Tags        Game Categories
+// @Produce     json
+// @Param       id path int true "Game Category ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /game-categories/{id} [get]
+// @Router      /dashboard/game-categories/{id} [get]
 func (app *application) commonGetOneGameCategoryHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

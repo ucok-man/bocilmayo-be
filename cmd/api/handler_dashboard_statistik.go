@@ -21,6 +21,18 @@ type dashboardStatistikQueryDTO struct {
 	TopupStatus     string `query:"topup_status" validate:"omitempty,oneof=pending success cancelled"`
 }
 
+// dashboardGetStatistikHandler godoc
+// @Summary     Dashboard statistics
+// @Description Get aggregate dashboard statistics with optional filters
+// @Tags        Dashboard
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/statistik [get]
 func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 	var input dashboardStatistikQueryDTO
 	if err := ctx.Bind(&input); err != nil {

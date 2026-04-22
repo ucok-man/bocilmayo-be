@@ -11,6 +11,17 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// commonGetManyProductProvidersHandler godoc
+// @Summary     Get many product providers
+// @Description List product providers with filter and pagination
+// @Tags        Product Providers
+// @Produce     json
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /product-providers [get]
+// @Router      /dashboard/product-providers [get]
 func (app *application) commonGetManyProductProvidersHandler(ctx *echo.Context) error {
 	var input dto.CommonGetAllProductProvidersQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -73,6 +84,18 @@ func (app *application) commonGetManyProductProvidersHandler(ctx *echo.Context) 
 	})
 }
 
+// commonGetOneProductProviderHandler godoc
+// @Summary     Get one product provider
+// @Description Get product provider detail by ID
+// @Tags        Product Providers
+// @Produce     json
+// @Param       id path int true "Product Provider ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /product-providers/{id} [get]
+// @Router      /dashboard/product-providers/{id} [get]
 func (app *application) commonGetOneProductProviderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

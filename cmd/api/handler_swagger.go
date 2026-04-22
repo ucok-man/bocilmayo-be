@@ -29,7 +29,7 @@ const swaggerUIHTML = `<!DOCTYPE html>
     <script>
         window.onload = function() {
             SwaggerUIBundle({
-                url: '/swagger.yaml',
+                url: '/api/v1/swagger.yaml',
                 dom_id: '#swagger-ui',
                 deepLinking: true,
                 presets: [
@@ -49,6 +49,13 @@ const swaggerUIHTML = `<!DOCTYPE html>
 </body>
 </html>`
 
+// serveSwaggerUI godoc
+// @Summary     Swagger UI
+// @Description Serve interactive Swagger UI page
+// @Tags        System
+// @Produce     html
+// @Success     200 {string} string "Swagger UI HTML"
+// @Router      /docs [get]
 func (app *application) serveSwaggerUI(c *echo.Context) error {
 	return c.HTML(http.StatusOK, swaggerUIHTML)
 }

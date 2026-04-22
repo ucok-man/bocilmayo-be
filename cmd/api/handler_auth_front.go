@@ -18,9 +18,9 @@ import (
 // @Produce     json
 // @Param       body body dto.FrontSignUpDTO true "Sign up payload"
 // @Success     201 {object} swaggerUserResponse
-// @Failure     400 {object} swaggerErrorEnvelope
-// @Failure     422 {object} swaggerErrorEnvelope
-// @Failure     500 {object} swaggerErrorEnvelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /signup [post]
 func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 	var dto dto.FrontSignUpDTO
@@ -104,12 +104,13 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 // @Tags        Auth
 // @Accept      json
 // @Produce     json
-// @Param       body body dto.ActivateAccountDTO true "Activate Account payload"
+// @Param       body body dto.FrontActivateAccountDTO true "Activate Account payload"
 // @Success     200 {object} swaggerMessageResponse
-// @Failure     400 {object} swaggerErrorEnvelope
-// @Failure     401 {object} swaggerErrorEnvelope
-// @Failure     422 {object} swaggerErrorEnvelope
-// @Failure     500 {object} swaggerErrorEnvelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /activate-account [post]
 func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 	var dto dto.FrontActivateAccountDTO
@@ -181,15 +182,28 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 // @Produce     json
 // @Param       body body dto.SignInDTO true "Sign in payload"
 // @Success     200 {object} swaggerSignInResponse
-// @Failure     400 {object} swaggerErrorEnvelope
-// @Failure     401 {object} swaggerErrorEnvelope
-// @Failure     422 {object} swaggerErrorEnvelope
-// @Failure     500 {object} swaggerErrorEnvelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /signin [post]
 func (app *application) frontSignInHandler(ctx *echo.Context) error {
 	return app.signinHelper(ctx, data.PermFrontSignIn)
 }
 
+// frontRequestOTPHandler godoc
+// @Summary     Request OTP
+// @Description Request OTP for account activation by phone number
+// @Tags        Auth
+// @Accept      json
+// @Produce     json
+// @Param       body body dto.FrontRequestOTPDTO true "Request OTP payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /request-otp [post]
 func (app *application) frontRequestOTPHandler(ctx *echo.Context) error {
 	var dto dto.FrontRequestOTPDTO
 	if err := ctx.Bind(&dto); err != nil {
@@ -252,6 +266,16 @@ func (app *application) frontRequestOTPHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "OTP sent successfully"})
 }
 
+// frontRequestPasswordHandler godoc
+// @Summary     Request Password Reset OTP
+// @Description Send password reset OTP to authenticated user WhatsApp number
+// @Tags        Auth
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /request-password [post]
 func (app *application) frontRequestPasswordHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 
@@ -280,6 +304,19 @@ func (app *application) frontRequestPasswordHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "Password reset OTP sent successfully"})
 }
 
+// frontResetPasswordHandler godoc
+// @Summary     Reset Password
+// @Description Reset account password using OTP code
+// @Tags        Auth
+// @Accept      json
+// @Produce     json
+// @Param       body body dto.FrontResetPasswordDTO true "Reset password payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /reset-password [post]
 func (app *application) frontResetPasswordHandler(ctx *echo.Context) error {
 	var dto dto.FrontResetPasswordDTO
 	if err := ctx.Bind(&dto); err != nil {

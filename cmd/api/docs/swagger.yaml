@@ -1,5 +1,655 @@
 basePath: /api/v1
 definitions:
+  dto.CommonRemoveGameImageDTO:
+    properties:
+      url:
+        type: string
+    required:
+    - url
+    type: object
+  dto.CreateOrderRequest:
+    properties:
+      order_account:
+        properties:
+          country_code:
+            type: string
+          id:
+            type: integer
+          phone_number:
+            type: string
+        required:
+        - country_code
+        - phone_number
+        type: object
+      order_payment_method:
+        properties:
+          id:
+            type: integer
+        required:
+        - id
+        type: object
+      order_product:
+        properties:
+          id:
+            type: integer
+        required:
+        - id
+        type: object
+      target_fields:
+        items:
+          $ref: '#/definitions/dto.PayloadTargetField'
+        type: array
+    required:
+    - order_account
+    - order_payment_method
+    - order_product
+    - target_fields
+    type: object
+  dto.CreateTopupRequest:
+    properties:
+      amount:
+        minimum: 1
+        type: integer
+      topup_payment_method:
+        properties:
+          id:
+            type: integer
+        required:
+        - id
+        type: object
+    required:
+    - amount
+    - topup_payment_method
+    type: object
+  dto.DashboardCreateGameCategoryDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      sort_order:
+        minimum: 0
+        type: integer
+    required:
+    - description
+    - name
+    - sort_order
+    type: object
+  dto.DashboardCreateGameDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      game_category_ids:
+        items:
+          type: integer
+        type: array
+      game_genre_ids:
+        items:
+          type: integer
+        type: array
+      image_background:
+        type: string
+      image_logo:
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      provider:
+        maxLength: 255
+        minLength: 3
+        type: string
+      target_fields:
+        items:
+          $ref: '#/definitions/dto.TargetFieldDTO'
+        type: array
+    required:
+    - game_category_ids
+    - game_genre_ids
+    - image_background
+    - image_logo
+    - name
+    - provider
+    - target_fields
+    type: object
+  dto.DashboardCreateGameGenreDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - description
+    - name
+    type: object
+  dto.DashboardCreatePaymentMethodCategoryDTO:
+    properties:
+      description:
+        maxLength: 500
+        minLength: 3
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      sort_order:
+        minimum: 0
+        type: integer
+    required:
+    - description
+    - name
+    - sort_order
+    type: object
+  dto.DashboardCreatePaymentMethodDTO:
+    properties:
+      code:
+        maxLength: 100
+        minLength: 1
+        type: string
+      fee_flat:
+        minimum: 0
+        type: integer
+      fee_percent:
+        maximum: 100
+        minimum: 0
+        type: number
+      image:
+        maxLength: 1000
+        minLength: 3
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      payment_method_category_id:
+        minimum: 1
+        type: integer
+      provider:
+        enum:
+        - manual
+        - duitku
+        - other
+        type: string
+    required:
+    - code
+    - fee_flat
+    - fee_percent
+    - image
+    - name
+    - payment_method_category_id
+    - provider
+    type: object
+  dto.DashboardCreateProductCategoryDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - description
+    - name
+    type: object
+  dto.DashboardCreateProductDTO:
+    properties:
+      game_id:
+        minimum: 1
+        type: integer
+      icon:
+        maxLength: 1000
+        minLength: 3
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      price_member:
+        minimum: 0
+        type: integer
+      price_non_member:
+        minimum: 0
+        type: integer
+      product_category_id:
+        minimum: 1
+        type: integer
+      provider_id:
+        minimum: 1
+        type: integer
+      sku:
+        maxLength: 100
+        minLength: 3
+        type: string
+    required:
+    - game_id
+    - icon
+    - name
+    - price_member
+    - price_non_member
+    - product_category_id
+    - provider_id
+    - sku
+    type: object
+  dto.DashboardCreateProductProviderDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - description
+    - name
+    type: object
+  dto.DashboardCreateRoleDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+    required:
+    - description
+    - name
+    - permissions
+    type: object
+  dto.DashboardCreateUserDTO:
+    properties:
+      country_code:
+        maxLength: 3
+        minLength: 1
+        type: string
+      image:
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      phone_number:
+        maxLength: 15
+        minLength: 5
+        type: string
+      roles:
+        items:
+          type: string
+        type: array
+      username:
+        maxLength: 255
+        minLength: 3
+        type: string
+      verified:
+        type: boolean
+    required:
+    - country_code
+    - password
+    - phone_number
+    - roles
+    - username
+    type: object
+  dto.DashboardPatchGameCategoryDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      sort_order:
+        minimum: 0
+        type: integer
+    type: object
+  dto.DashboardPatchGameDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      game_category_ids:
+        items:
+          type: integer
+        type: array
+      game_genre_ids:
+        items:
+          type: integer
+        type: array
+      image_background:
+        type: string
+      image_logo:
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      provider:
+        maxLength: 255
+        minLength: 3
+        type: string
+      target_fields:
+        items:
+          $ref: '#/definitions/dto.TargetFieldDTO'
+        type: array
+    required:
+    - game_category_ids
+    - game_genre_ids
+    - target_fields
+    type: object
+  dto.DashboardPatchGameGenreDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    type: object
+  dto.DashboardPatchOrderDTO:
+    properties:
+      note:
+        maxLength: 2000
+        type: string
+      status:
+        enum:
+        - pending
+        - processing
+        - success
+        - failed
+        - cancelled
+        type: string
+    type: object
+  dto.DashboardPatchPaymentMethodCategoryDTO:
+    properties:
+      description:
+        maxLength: 500
+        minLength: 3
+        type: string
+      is_active:
+        type: boolean
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      sort_order:
+        minimum: 0
+        type: integer
+    type: object
+  dto.DashboardPatchPaymentMethodDTO:
+    properties:
+      code:
+        maxLength: 100
+        minLength: 1
+        type: string
+      fee_flat:
+        minimum: 0
+        type: integer
+      fee_percent:
+        maximum: 100
+        minimum: 0
+        type: number
+      image:
+        maxLength: 1000
+        minLength: 3
+        type: string
+      is_active:
+        type: boolean
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      payment_method_category_id:
+        minimum: 1
+        type: integer
+      provider:
+        enum:
+        - manual
+        - duitku
+        - other
+        type: string
+    type: object
+  dto.DashboardPatchProductCategoryDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    type: object
+  dto.DashboardPatchProductDTO:
+    properties:
+      game_id:
+        minimum: 1
+        type: integer
+      icon:
+        maxLength: 1000
+        minLength: 3
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      price_member:
+        minimum: 0
+        type: integer
+      price_non_member:
+        minimum: 0
+        type: integer
+      product_category_id:
+        minimum: 1
+        type: integer
+      provider_id:
+        minimum: 1
+        type: integer
+      sku:
+        maxLength: 100
+        minLength: 3
+        type: string
+    type: object
+  dto.DashboardPatchProductProviderDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+    type: object
+  dto.DashboardPatchRoleDTO:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      name:
+        maxLength: 255
+        minLength: 3
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+    required:
+    - permissions
+    type: object
+  dto.DashboardPatchTopupDTO:
+    properties:
+      note:
+        maxLength: 2000
+        type: string
+      status:
+        enum:
+        - pending
+        - success
+        - cancelled
+        type: string
+    type: object
+  dto.DashboardPatchUserDTO:
+    properties:
+      country_code:
+        maxLength: 3
+        minLength: 1
+        type: string
+      image:
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      phone_number:
+        maxLength: 15
+        minLength: 5
+        type: string
+      roles:
+        items:
+          type: string
+        type: array
+      username:
+        maxLength: 255
+        minLength: 3
+        type: string
+    required:
+    - roles
+    type: object
+  dto.DashboardTargetFieldOptionDTO:
+    properties:
+      label:
+        maxLength: 255
+        minLength: 1
+        type: string
+      value:
+        maxLength: 255
+        minLength: 1
+        type: string
+    required:
+    - label
+    - value
+    type: object
+  dto.DuitkuCallbackRequest:
+    properties:
+      additionalParam:
+        maxLength: 255
+        type: string
+      amount:
+        type: string
+      issuerCode:
+        maxLength: 20
+        type: string
+      merchantCode:
+        maxLength: 50
+        type: string
+      merchantOrderId:
+        maxLength: 50
+        type: string
+      merchantUserId:
+        maxLength: 255
+        type: string
+      paymentCode:
+        maxLength: 2
+        type: string
+      productDetail:
+        maxLength: 255
+        type: string
+      publisherOrderId:
+        maxLength: 255
+        type: string
+      reference:
+        maxLength: 255
+        type: string
+      resultCode:
+        enum:
+        - "00"
+        - "01"
+        type: string
+      settlementDate:
+        maxLength: 10
+        type: string
+      signature:
+        type: string
+      spUserHash:
+        maxLength: 255
+        type: string
+    required:
+    - amount
+    - merchantCode
+    - merchantOrderId
+    - signature
+    type: object
+  dto.FrontActivateAccountDTO:
+    properties:
+      otp_code:
+        type: string
+      user_id:
+        type: integer
+    required:
+    - otp_code
+    - user_id
+    type: object
+  dto.FrontPatchUserDTO:
+    properties:
+      country_code:
+        maxLength: 3
+        minLength: 1
+        type: string
+      image:
+        type: string
+      phone_number:
+        maxLength: 15
+        minLength: 5
+        type: string
+      username:
+        maxLength: 255
+        minLength: 3
+        type: string
+    type: object
+  dto.FrontRequestOTPDTO:
+    properties:
+      country_code:
+        maxLength: 3
+        minLength: 1
+        type: string
+      phone_number:
+        maxLength: 15
+        minLength: 5
+        type: string
+      scope:
+        enum:
+        - otp_activation
+        - otp_password_reset
+        type: string
+    required:
+    - country_code
+    - phone_number
+    - scope
+    type: object
+  dto.FrontResetPasswordDTO:
+    properties:
+      new_password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      otp_code:
+        type: string
+    required:
+    - new_password
+    - otp_code
+    type: object
   dto.FrontSignUpDTO:
     properties:
       country_code:
@@ -27,9 +677,19 @@ definitions:
     - phone_number
     - username
     type: object
+  dto.PayloadTargetField:
+    properties:
+      id:
+        type: string
+      user_value:
+        type: string
+    required:
+    - user_value
+    type: object
   dto.SignInDTO:
     properties:
       password:
+        description: Password string `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
         maxLength: 72
         minLength: 8
         type: string
@@ -41,15 +701,141 @@ definitions:
     - password
     - username
     type: object
-  dto.VerifyOTPDTO:
+  dto.TargetFieldDTO:
     properties:
-      otp_code:
+      id:
         type: string
-      user_id:
-        type: integer
+      instruction:
+        maxLength: 1000
+        type: string
+      label:
+        maxLength: 255
+        minLength: 1
+        type: string
+      select_options:
+        items:
+          $ref: '#/definitions/dto.DashboardTargetFieldOptionDTO'
+        type: array
+      separator:
+        maxLength: 50
+        type: string
+      type:
+        enum:
+        - input
+        - select
+        type: string
+      user_value:
+        maxLength: 255
+        type: string
+      validations:
+        enum:
+        - number_only
+        - text_only
+        - alphanumeric
+        type: string
     required:
-    - otp_code
-    - user_id
+    - label
+    - select_options
+    - type
+    type: object
+  main.envelope:
+    additionalProperties: {}
+    type: object
+  main.swagger400ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Bad Request
+            type: string
+          details: {}
+          internal_code:
+            example: invalid_input
+            type: string
+          message:
+            example: Invalid request body
+            type: string
+        type: object
+    type: object
+  main.swagger401ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Unauthorized
+            type: string
+          details: {}
+          internal_code:
+            example: invalid_auth_token
+            type: string
+          message:
+            example: Invalid or missing authentication token
+            type: string
+        type: object
+    type: object
+  main.swagger403ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Forbidden
+            type: string
+          details: {}
+          internal_code:
+            example: insufficient_permissions
+            type: string
+          message:
+            example: You do not have permission to access this resource
+            type: string
+        type: object
+    type: object
+  main.swagger404ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Not Found
+            type: string
+          details: {}
+          internal_code:
+            example: resource_not_found
+            type: string
+          message:
+            example: The requested resource could not be found
+            type: string
+        type: object
+    type: object
+  main.swagger422ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Unprocessable Entity
+            type: string
+          details: {}
+          internal_code:
+            example: validation_error
+            type: string
+          message:
+            example: Validation failed
+            type: string
+        type: object
+    type: object
+  main.swagger500ErrorEnvelope:
+    properties:
+      error:
+        properties:
+          code:
+            example: Internal Server Error
+            type: string
+          details: {}
+          internal_code:
+            example: internal_error
+            type: string
+          message:
+            example: An unexpected error occurred. Please try again later
+            type: string
+        type: object
     type: object
   main.swaggerAuthToken:
     properties:
@@ -162,11 +948,2181 @@ info:
   title: Bocilmayo API
   version: "1.0"
 paths:
+  /activate-account:
+    post:
+      consumes:
+      - application/json
+      description: Activate user account by verifying OTP code sent to user's WhatsApp
+        number
+      parameters:
+      - description: Activate Account payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrontActivateAccountDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Activate Account
+      tags:
+      - Auth
+  /assets/images:
+    delete:
+      consumes:
+      - application/json
+      description: Delete image from object storage by URL
+      parameters:
+      - description: Image URL payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CommonRemoveGameImageDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Delete image asset
+      tags:
+      - Assets
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload image file to object storage and return public URL
+      parameters:
+      - description: Image file (.jpg, .jpeg, .png, .webp), max 5MB
+        in: formData
+        name: image
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Upload image asset
+      tags:
+      - Assets
+  /callback/digiflazz/{invoice}:
+    post:
+      consumes:
+      - application/json
+      description: Receive order status callback from Digiflazz provider
+      parameters:
+      - description: Order invoice
+        in: path
+        name: invoice
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Digiflazz callback
+      tags:
+      - Callbacks
+  /callback/duitku/order:
+    post:
+      consumes:
+      - application/json
+      description: Receive payment callback for order transactions from Duitku
+      parameters:
+      - description: Duitku callback payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DuitkuCallbackRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Duitku order callback
+      tags:
+      - Callbacks
+  /callback/duitku/topup:
+    get:
+      consumes:
+      - application/json
+      description: Receive payment callback for topup transactions from Duitku
+      parameters:
+      - description: Duitku callback payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DuitkuCallbackRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Duitku topup callback
+      tags:
+      - Callbacks
+    post:
+      consumes:
+      - application/json
+      description: Receive payment callback for topup transactions from Duitku
+      parameters:
+      - description: Duitku callback payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DuitkuCallbackRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Duitku topup callback
+      tags:
+      - Callbacks
+  /dashboard/game-categories:
+    get:
+      description: List game categories with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many game categories
+      tags:
+      - Game Categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new game category
+      parameters:
+      - description: Create game category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateGameCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create game category
+      tags:
+      - Game Categories
+  /dashboard/game-categories/{id}:
+    delete:
+      description: Soft delete game category by ID
+      parameters:
+      - description: Game Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete game category
+      tags:
+      - Game Categories
+    get:
+      description: Get game category detail by ID
+      parameters:
+      - description: Game Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game category
+      tags:
+      - Game Categories
+    patch:
+      consumes:
+      - application/json
+      description: Update game category by ID
+      parameters:
+      - description: Game Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch game category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchGameCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update game category
+      tags:
+      - Game Categories
+  /dashboard/game-genres:
+    get:
+      description: List game genres with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many game genres
+      tags:
+      - Game Genres
+    post:
+      consumes:
+      - application/json
+      description: Create a new game genre
+      parameters:
+      - description: Create game genre payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateGameGenreDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create game genre
+      tags:
+      - Game Genres
+  /dashboard/game-genres/{id}:
+    delete:
+      description: Soft delete game genre by ID
+      parameters:
+      - description: Game Genre ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete game genre
+      tags:
+      - Game Genres
+    get:
+      description: Get game genre detail by ID
+      parameters:
+      - description: Game Genre ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game genre
+      tags:
+      - Game Genres
+    patch:
+      consumes:
+      - application/json
+      description: Update game genre by ID
+      parameters:
+      - description: Game Genre ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch game genre payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchGameGenreDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update game genre
+      tags:
+      - Game Genres
+  /dashboard/games:
+    get:
+      description: List games with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many games
+      tags:
+      - Games
+    post:
+      consumes:
+      - application/json
+      description: Create a new game with categories, genres, and target fields
+      parameters:
+      - description: Create game payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateGameDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create game
+      tags:
+      - Games
+  /dashboard/games/{id}:
+    delete:
+      description: Soft delete game by ID
+      parameters:
+      - description: Game ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete game
+      tags:
+      - Games
+    get:
+      description: Get game detail by ID
+      parameters:
+      - description: Game ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game
+      tags:
+      - Games
+    patch:
+      consumes:
+      - application/json
+      description: Update game fields, categories, genres, and target fields
+      parameters:
+      - description: Game ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch game payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchGameDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update game
+      tags:
+      - Games
+  /dashboard/orders:
+    get:
+      description: List orders from dashboard with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get all orders (dashboard)
+      tags:
+      - Orders
+  /dashboard/orders/{id}:
+    delete:
+      description: Soft delete order by ID from dashboard
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete order
+      tags:
+      - Orders
+    get:
+      description: Get order detail by numeric ID for dashboard
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get order by ID (dashboard)
+      tags:
+      - Orders
+    patch:
+      consumes:
+      - application/json
+      description: Update order status or note from dashboard
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch order payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchOrderDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update order
+      tags:
+      - Orders
+  /dashboard/payment-method-categories:
+    get:
+      description: List payment method categories with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many payment method categories
+      tags:
+      - Payment Method Categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new payment method category
+      parameters:
+      - description: Create payment method category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreatePaymentMethodCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create payment method category
+      tags:
+      - Payment Method Categories
+  /dashboard/payment-method-categories/{id}:
+    delete:
+      description: Soft delete payment method category by ID
+      parameters:
+      - description: Payment Method Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete payment method category
+      tags:
+      - Payment Method Categories
+    get:
+      description: Get payment method category detail by ID
+      parameters:
+      - description: Payment Method Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one payment method category
+      tags:
+      - Payment Method Categories
+    patch:
+      consumes:
+      - application/json
+      description: Update payment method category by ID
+      parameters:
+      - description: Payment Method Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch payment method category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchPaymentMethodCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update payment method category
+      tags:
+      - Payment Method Categories
+  /dashboard/payment-methods:
+    get:
+      description: List payment methods with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many payment methods
+      tags:
+      - Payment Methods
+    post:
+      consumes:
+      - application/json
+      description: Create a new payment method
+      parameters:
+      - description: Create payment method payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreatePaymentMethodDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create payment method
+      tags:
+      - Payment Methods
+  /dashboard/payment-methods/{id}:
+    delete:
+      description: Soft delete payment method by ID
+      parameters:
+      - description: Payment Method ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete payment method
+      tags:
+      - Payment Methods
+    get:
+      description: Get payment method detail by ID
+      parameters:
+      - description: Payment Method ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one payment method
+      tags:
+      - Payment Methods
+    patch:
+      consumes:
+      - application/json
+      description: Update payment method by ID
+      parameters:
+      - description: Payment Method ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch payment method payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchPaymentMethodDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update payment method
+      tags:
+      - Payment Methods
+  /dashboard/permissions:
+    get:
+      description: List permissions with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get many permissions
+      tags:
+      - Permissions
+  /dashboard/permissions/{id}:
+    get:
+      description: Get permission detail by ID
+      parameters:
+      - description: Permission ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get one permission
+      tags:
+      - Permissions
+  /dashboard/product-categories:
+    get:
+      description: List product categories with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many product categories
+      tags:
+      - Product Categories
+    post:
+      consumes:
+      - application/json
+      description: Create a new product category
+      parameters:
+      - description: Create product category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateProductCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create product category
+      tags:
+      - Product Categories
+  /dashboard/product-categories/{id}:
+    delete:
+      description: Soft delete product category by ID
+      parameters:
+      - description: Product Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete product category
+      tags:
+      - Product Categories
+    get:
+      description: Get product category detail by ID
+      parameters:
+      - description: Product Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product category
+      tags:
+      - Product Categories
+    patch:
+      consumes:
+      - application/json
+      description: Update product category by ID
+      parameters:
+      - description: Product Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch product category payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchProductCategoryDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update product category
+      tags:
+      - Product Categories
+  /dashboard/product-providers:
+    get:
+      description: List product providers with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many product providers
+      tags:
+      - Product Providers
+    post:
+      consumes:
+      - application/json
+      description: Create a new product provider
+      parameters:
+      - description: Create product provider payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateProductProviderDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create product provider
+      tags:
+      - Product Providers
+  /dashboard/product-providers/{id}:
+    delete:
+      description: Soft delete product provider by ID
+      parameters:
+      - description: Product Provider ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete product provider
+      tags:
+      - Product Providers
+    get:
+      description: Get product provider detail by ID
+      parameters:
+      - description: Product Provider ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product provider
+      tags:
+      - Product Providers
+    patch:
+      consumes:
+      - application/json
+      description: Update product provider by ID
+      parameters:
+      - description: Product Provider ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch product provider payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchProductProviderDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update product provider
+      tags:
+      - Product Providers
+  /dashboard/products:
+    get:
+      description: List products with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many products
+      tags:
+      - Products
+    post:
+      consumes:
+      - application/json
+      description: Create a new product
+      parameters:
+      - description: Create product payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateProductDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create product
+      tags:
+      - Products
+  /dashboard/products/{id}:
+    delete:
+      description: Soft delete product by ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete product
+      tags:
+      - Products
+    get:
+      description: Get product detail by ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product
+      tags:
+      - Products
+    patch:
+      consumes:
+      - application/json
+      description: Update product by ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch product payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchProductDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update product
+      tags:
+      - Products
+  /dashboard/roles:
+    get:
+      description: List roles with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get many roles
+      tags:
+      - Roles
+    post:
+      consumes:
+      - application/json
+      description: Create a new role with permissions
+      parameters:
+      - description: Create role payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateRoleDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create role
+      tags:
+      - Roles
+  /dashboard/roles/{id}:
+    delete:
+      description: Soft delete role by ID
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete role
+      tags:
+      - Roles
+    get:
+      description: Get role detail by ID
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get one role
+      tags:
+      - Roles
+    patch:
+      consumes:
+      - application/json
+      description: Update role detail and permissions by ID
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch role payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchRoleDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.swagger403ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update role
+      tags:
+      - Roles
   /dashboard/signin:
     post:
       consumes:
       - application/json
-      description: Authenticate as a dashboard user
+      description: Authenticate as dashboard user
       parameters:
       - description: Sign in payload
         in: body
@@ -184,22 +3140,22 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
       summary: Sign in (dashboard)
       tags:
-      - Dashboard
+      - Auth
   /dashboard/signout:
     post:
       description: Revoke the current authentication token
@@ -209,20 +3165,583 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.swaggerMessageResponse'
+            type: string
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
       security:
       - BearerAuth: []
       summary: Sign out
       tags:
       - Auth
+  /dashboard/statistik:
+    get:
+      description: Get aggregate dashboard statistics with optional filters
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Dashboard statistics
+      tags:
+      - Dashboard
+  /dashboard/topups:
+    get:
+      description: List topups from dashboard with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get all topups (dashboard)
+      tags:
+      - Topups
+  /dashboard/topups/{id}:
+    delete:
+      description: Soft delete topup by ID from dashboard
+      parameters:
+      - description: Topup ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete topup
+      tags:
+      - Topups
+    get:
+      description: Get topup detail by numeric ID for dashboard
+      parameters:
+      - description: Topup ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get topup by ID (dashboard)
+      tags:
+      - Topups
+    patch:
+      consumes:
+      - application/json
+      description: Update topup status or note from dashboard
+      parameters:
+      - description: Topup ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch topup payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchTopupDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update topup
+      tags:
+      - Topups
+  /dashboard/users:
+    get:
+      description: List users with filter, search, sorting, and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get many users
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: Create a new user from dashboard
+      parameters:
+      - description: Create user payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardCreateUserDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create user
+      tags:
+      - Users
+  /dashboard/users/{id}:
+    delete:
+      description: Soft delete user by ID from dashboard
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete user
+      tags:
+      - Users
+    get:
+      description: Get user detail by ID
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get one user
+      tags:
+      - Users
+    patch:
+      consumes:
+      - application/json
+      description: Update user data from dashboard
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Patch user payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.DashboardPatchUserDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/main.swaggerErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update user
+      tags:
+      - Users
+  /docs:
+    get:
+      description: Serve interactive Swagger UI page
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: Swagger UI HTML
+          schema:
+            type: string
+      summary: Swagger UI
+      tags:
+      - System
+  /game-categories:
+    get:
+      description: List game categories with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many game categories
+      tags:
+      - Game Categories
+  /game-categories/{id}:
+    get:
+      description: Get game category detail by ID
+      parameters:
+      - description: Game Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game category
+      tags:
+      - Game Categories
+  /game-genres:
+    get:
+      description: List game genres with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many game genres
+      tags:
+      - Game Genres
+  /game-genres/{id}:
+    get:
+      description: Get game genre detail by ID
+      parameters:
+      - description: Game Genre ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game genre
+      tags:
+      - Game Genres
+  /games:
+    get:
+      description: List games with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many games
+      tags:
+      - Games
+  /games/{id}:
+    get:
+      description: Get game detail by ID
+      parameters:
+      - description: Game ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one game
+      tags:
+      - Games
   /healthcheck:
     get:
       description: Returns API availability status and system info
@@ -236,6 +3755,461 @@ paths:
       summary: Health check
       tags:
       - System
+  /orders:
+    get:
+      description: List authenticated user orders
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get own orders
+      tags:
+      - Orders
+    post:
+      consumes:
+      - application/json
+      description: Create a new order and initialize payment transaction
+      parameters:
+      - description: Create order payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateOrderRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Create order
+      tags:
+      - Orders
+  /orders/{id}:
+    get:
+      description: Get authenticated user order detail by numeric ID
+      parameters:
+      - description: Order ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get own order by ID
+      tags:
+      - Orders
+  /orders/{invoice}:
+    get:
+      description: Get order detail by invoice code
+      parameters:
+      - description: Order invoice
+        in: path
+        name: invoice
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get order by invoice
+      tags:
+      - Orders
+  /payment-methods:
+    get:
+      description: List payment methods with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many payment methods
+      tags:
+      - Payment Methods
+  /payment-methods/{id}:
+    get:
+      description: Get payment method detail by ID
+      parameters:
+      - description: Payment Method ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one payment method
+      tags:
+      - Payment Methods
+  /product-categories:
+    get:
+      description: List product categories with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many product categories
+      tags:
+      - Product Categories
+  /product-categories/{id}:
+    get:
+      description: Get product category detail by ID
+      parameters:
+      - description: Product Category ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product category
+      tags:
+      - Product Categories
+  /product-providers:
+    get:
+      description: List product providers with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many product providers
+      tags:
+      - Product Providers
+  /product-providers/{id}:
+    get:
+      description: Get product provider detail by ID
+      parameters:
+      - description: Product Provider ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product provider
+      tags:
+      - Product Providers
+  /products:
+    get:
+      description: List products with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get many products
+      tags:
+      - Products
+  /products/{id}:
+    get:
+      description: Get product detail by ID
+      parameters:
+      - description: Product ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Get one product
+      tags:
+      - Products
+  /request-otp:
+    post:
+      consumes:
+      - application/json
+      description: Request OTP for account activation by phone number
+      parameters:
+      - description: Request OTP payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrontRequestOTPDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Request OTP
+      tags:
+      - Auth
+  /request-password:
+    post:
+      description: Send password reset OTP to authenticated user WhatsApp number
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Request Password Reset OTP
+      tags:
+      - Auth
+  /reset-password:
+    post:
+      consumes:
+      - application/json
+      description: Reset account password using OTP code
+      parameters:
+      - description: Reset password payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrontResetPasswordDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.swaggerMessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      summary: Reset Password
+      tags:
+      - Auth
   /signin:
     post:
       consumes:
@@ -258,19 +4232,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
       summary: Sign in (front)
       tags:
       - Auth
@@ -283,15 +4257,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.swaggerMessageResponse'
+            type: string
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
       security:
       - BearerAuth: []
       summary: Sign out
@@ -319,30 +4293,142 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
       summary: Sign up
       tags:
       - Auth
-  /verify-otp:
+  /topups:
+    get:
+      description: List authenticated user topups with filter and pagination
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get own topups
+      tags:
+      - Topups
     post:
       consumes:
       - application/json
-      description: Verify OTP code sent to user's WhatsApp number
+      description: Create a new balance topup transaction for authenticated user
       parameters:
-      - description: Verify OTP payload
+      - description: Create topup payload
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/dto.VerifyOTPDTO'
+          $ref: '#/definitions/dto.CreateTopupRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Create topup
+      tags:
+      - Topups
+  /topups/{id}:
+    get:
+      description: Get authenticated user topup detail by numeric ID
+      parameters:
+      - description: Topup ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get own topup by ID
+      tags:
+      - Topups
+  /user/{id}:
+    patch:
+      consumes:
+      - application/json
+      description: Update a user profile by ID from front route
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: User patch payload
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrontPatchUserDTO'
       produces:
       - application/json
       responses:
@@ -353,22 +4439,47 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger400ErrorEnvelope'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/main.swagger404ErrorEnvelope'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
+            $ref: '#/definitions/main.swagger422ErrorEnvelope'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/main.swaggerErrorEnvelope'
-      summary: Verify OTP
+            $ref: '#/definitions/main.swagger500ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Update user (front)
       tags:
-      - Auth
+      - Users
+  /users/me:
+    get:
+      description: Get authenticated user profile
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.envelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.swagger401ErrorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Get own profile
+      tags:
+      - Users
 schemes:
 - http
 - https

@@ -10,6 +10,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardCreateGameCategoryHandler godoc
+// @Summary     Create game category
+// @Description Create a new game category
+// @Tags        Game Categories
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreateGameCategoryDTO true "Create game category payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/game-categories [post]
 func (app *application) dashboardCreateGameCategoryHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreateGameCategoryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -33,6 +47,23 @@ func (app *application) dashboardCreateGameCategoryHandler(ctx *echo.Context) er
 	return ctx.JSON(http.StatusCreated, envelope{"game_category": category})
 }
 
+// dashboardPatchGameCategoryHandler godoc
+// @Summary     Update game category
+// @Description Update game category by ID
+// @Tags        Game Categories
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Game Category ID"
+// @Param       body body dto.DashboardPatchGameCategoryDTO true "Patch game category payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/game-categories/{id} [patch]
 func (app *application) dashboardPatchGameCategoryHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -84,6 +115,19 @@ func (app *application) dashboardPatchGameCategoryHandler(ctx *echo.Context) err
 	return ctx.JSON(http.StatusOK, envelope{"message": "Game category updated successfully"})
 }
 
+// dashboardDeleteGameCategoryHandler godoc
+// @Summary     Delete game category
+// @Description Soft delete game category by ID
+// @Tags        Game Categories
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Game Category ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/game-categories/{id} [delete]
 func (app *application) dashboardDeleteGameCategoryHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

@@ -12,6 +12,19 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/digiflazz"
 )
 
+// callbackDigiflazzHandler godoc
+// @Summary     Digiflazz callback
+// @Description Receive order status callback from Digiflazz provider
+// @Tags        Callbacks
+// @Accept      json
+// @Produce     json
+// @Param       invoice path string true "Order invoice"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /callback/digiflazz/{invoice} [post]
 func (app *application) callbackDigiflazzHandler(ctx *echo.Context) error {
 	body, err := io.ReadAll(ctx.Request().Body)
 	if err != nil {

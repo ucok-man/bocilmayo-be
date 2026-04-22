@@ -11,6 +11,18 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardGetManyPermissionsHandler godoc
+// @Summary     Get many permissions
+// @Description List permissions with filter and pagination
+// @Tags        Permissions
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/permissions [get]
 func (app *application) dashboardGetManyPermissionsHandler(ctx *echo.Context) error {
 	var input dto.DashboardGetManyPermissionsQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -63,6 +75,19 @@ func (app *application) dashboardGetManyPermissionsHandler(ctx *echo.Context) er
 	return ctx.JSON(http.StatusOK, envelope{"permissions": permissions})
 }
 
+// dashboardGetOnePermissionHandler godoc
+// @Summary     Get one permission
+// @Description Get permission detail by ID
+// @Tags        Permissions
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Permission ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/permissions/{id} [get]
 func (app *application) dashboardGetOnePermissionHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

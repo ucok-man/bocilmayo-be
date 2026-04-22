@@ -17,6 +17,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/duitku"
 )
 
+// callbackDuitkuOrderHandler godoc
+// @Summary     Duitku order callback
+// @Description Receive payment callback for order transactions from Duitku
+// @Tags        Callbacks
+// @Accept      json
+// @Produce     json
+// @Param       body body dto.DuitkuCallbackRequest true "Duitku callback payload"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /callback/duitku/order [post]
 func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 	// Bind payload callback dari Duitku ke DTO khusus request.
 	var input dto.DuitkuCallbackRequest
@@ -247,6 +261,21 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 	})
 }
 
+// callbackDuitkuTopUpHandler godoc
+// @Summary     Duitku topup callback
+// @Description Receive payment callback for topup transactions from Duitku
+// @Tags        Callbacks
+// @Accept      json
+// @Produce     json
+// @Param       body body dto.DuitkuCallbackRequest true "Duitku callback payload"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /callback/duitku/topup [post]
+// @Router      /callback/duitku/topup [get]
 func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 	var input dto.DuitkuCallbackRequest
 	if err := ctx.Bind(&input); err != nil {

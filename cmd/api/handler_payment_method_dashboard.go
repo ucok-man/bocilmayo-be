@@ -11,6 +11,20 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardCreatePaymentMethodHandler godoc
+// @Summary     Create payment method
+// @Description Create a new payment method
+// @Tags        Payment Methods
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreatePaymentMethodDTO true "Create payment method payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-methods [post]
 func (app *application) dashboardCreatePaymentMethodHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreatePaymentMethodDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -48,6 +62,23 @@ func (app *application) dashboardCreatePaymentMethodHandler(ctx *echo.Context) e
 	return ctx.JSON(http.StatusCreated, envelope{"payment_method": paymentMethod})
 }
 
+// dashboardPatchPaymentMethodHandler godoc
+// @Summary     Update payment method
+// @Description Update payment method by ID
+// @Tags        Payment Methods
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method ID"
+// @Param       body body dto.DashboardPatchPaymentMethodDTO true "Patch payment method payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-methods/{id} [patch]
 func (app *application) dashboardPatchPaymentMethodHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -127,6 +158,19 @@ func (app *application) dashboardPatchPaymentMethodHandler(ctx *echo.Context) er
 	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method updated successfully"})
 }
 
+// dashboardDeletePaymentMethodHandler godoc
+// @Summary     Delete payment method
+// @Description Soft delete payment method by ID
+// @Tags        Payment Methods
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-methods/{id} [delete]
 func (app *application) dashboardDeletePaymentMethodHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -146,6 +190,20 @@ func (app *application) dashboardDeletePaymentMethodHandler(ctx *echo.Context) e
 	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method removed successfully"})
 }
 
+// dashboardCreatePaymentMethodCategoryHandler godoc
+// @Summary     Create payment method category
+// @Description Create a new payment method category
+// @Tags        Payment Method Categories
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreatePaymentMethodCategoryDTO true "Create payment method category payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-method-categories [post]
 func (app *application) dashboardCreatePaymentMethodCategoryHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreatePaymentMethodCategoryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -169,6 +227,23 @@ func (app *application) dashboardCreatePaymentMethodCategoryHandler(ctx *echo.Co
 	return ctx.JSON(http.StatusCreated, envelope{"payment_method_category": category})
 }
 
+// dashboardPatchPaymentMethodCategoryHandler godoc
+// @Summary     Update payment method category
+// @Description Update payment method category by ID
+// @Tags        Payment Method Categories
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method Category ID"
+// @Param       body body dto.DashboardPatchPaymentMethodCategoryDTO true "Patch payment method category payload"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-method-categories/{id} [patch]
 func (app *application) dashboardPatchPaymentMethodCategoryHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -223,6 +298,19 @@ func (app *application) dashboardPatchPaymentMethodCategoryHandler(ctx *echo.Con
 	return ctx.JSON(http.StatusOK, envelope{"payment_method_category": category})
 }
 
+// dashboardDeletePaymentMethodCategoryHandler godoc
+// @Summary     Delete payment method category
+// @Description Soft delete payment method category by ID
+// @Tags        Payment Method Categories
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method Category ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-method-categories/{id} [delete]
 func (app *application) dashboardDeletePaymentMethodCategoryHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {

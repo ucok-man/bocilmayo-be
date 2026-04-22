@@ -11,6 +11,19 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardGetOneIdOrderHandler godoc
+// @Summary     Get order by ID (dashboard)
+// @Description Get order detail by numeric ID for dashboard
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Order ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/orders/{id} [get]
 func (app *application) dashboardGetOneIdOrderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -35,6 +48,19 @@ func (app *application) dashboardGetOneIdOrderHandler(ctx *echo.Context) error {
 	})
 }
 
+// dashboardGetAllOrdersHandler godoc
+// @Summary     Get all orders (dashboard)
+// @Description List orders from dashboard with filter and pagination
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/orders [get]
 func (app *application) dashboardGetAllOrdersHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 	if user.IsAnonymous() {
@@ -133,6 +159,23 @@ func (app *application) dashboardGetAllOrdersHandler(ctx *echo.Context) error {
 	})
 }
 
+// dashboardPatchOrderHandler godoc
+// @Summary     Update order
+// @Description Update order status or note from dashboard
+// @Tags        Orders
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Order ID"
+// @Param       body body dto.DashboardPatchOrderDTO true "Patch order payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/orders/{id} [patch]
 func (app *application) dashboardPatchOrderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -182,6 +225,19 @@ func (app *application) dashboardPatchOrderHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "Order updated successfully"})
 }
 
+// dashboardDeleteOrderHandler godoc
+// @Summary     Delete order
+// @Description Soft delete order by ID from dashboard
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Order ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/orders/{id} [delete]
 func (app *application) dashboardDeleteOrderHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

@@ -11,6 +11,18 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardGetAllTopupsHandler godoc
+// @Summary     Get all topups (dashboard)
+// @Description List topups from dashboard with filter and pagination
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/topups [get]
 func (app *application) dashboardGetAllTopupsHandler(ctx *echo.Context) error {
 	var input dto.DashboardGetAllTopupsQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -100,6 +112,19 @@ func (app *application) dashboardGetAllTopupsHandler(ctx *echo.Context) error {
 	})
 }
 
+// dashboardGetOneIdTopupHandler godoc
+// @Summary     Get topup by ID (dashboard)
+// @Description Get topup detail by numeric ID for dashboard
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Topup ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/topups/{id} [get]
 func (app *application) dashboardGetOneIdTopupHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -123,6 +148,23 @@ func (app *application) dashboardGetOneIdTopupHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"topup": topup})
 }
 
+// dashboardPatchTopupHandler godoc
+// @Summary     Update topup
+// @Description Update topup status or note from dashboard
+// @Tags        Topups
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Topup ID"
+// @Param       body body dto.DashboardPatchTopupDTO true "Patch topup payload"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/topups/{id} [patch]
 func (app *application) dashboardPatchTopupHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -176,6 +218,19 @@ func (app *application) dashboardPatchTopupHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"topup": topup})
 }
 
+// dashboardDeleteTopupHandler godoc
+// @Summary     Delete topup
+// @Description Soft delete topup by ID from dashboard
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Topup ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/topups/{id} [delete]
 func (app *application) dashboardDeleteTopupHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {

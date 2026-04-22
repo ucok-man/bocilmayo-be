@@ -11,6 +11,19 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// dashboardGetOneRoleHandler godoc
+// @Summary     Get one role
+// @Description Get role detail by ID
+// @Tags        Roles
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Role ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles/{id} [get]
 func (app *application) dashboardGetOneRoleHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -40,6 +53,18 @@ func (app *application) dashboardGetOneRoleHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"role": role})
 }
 
+// dashboardGetManyRolesHandler godoc
+// @Summary     Get many roles
+// @Description List roles with filter and pagination
+// @Tags        Roles
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles [get]
 func (app *application) dashboardGetManyRolesHandler(ctx *echo.Context) error {
 	var input dto.DashboardGetManyRolesQueryDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -99,6 +124,21 @@ func (app *application) dashboardGetManyRolesHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"roles": roles})
 }
 
+// dashboardCreateRoleHandler godoc
+// @Summary     Create role
+// @Description Create a new role with permissions
+// @Tags        Roles
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       body body dto.DashboardCreateRoleDTO true "Create role payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles [post]
 func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
 	var input dto.DashboardCreateRoleDTO
 	if err := ctx.Bind(&input); err != nil {
@@ -144,6 +184,24 @@ func (app *application) dashboardCreateRoleHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusCreated, envelope{"role": role})
 }
 
+// dashboardPatchRoleHandler godoc
+// @Summary     Update role
+// @Description Update role detail and permissions by ID
+// @Tags        Roles
+// @Accept      json
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Role ID"
+// @Param       body body dto.DashboardPatchRoleDTO true "Patch role payload"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure     409 {object} swaggerErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles/{id} [patch]
 func (app *application) dashboardPatchRoleHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -217,6 +275,20 @@ func (app *application) dashboardPatchRoleHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "Role updated successfully"})
 }
 
+// dashboardDeleteRoleHandler godoc
+// @Summary     Delete role
+// @Description Soft delete role by ID
+// @Tags        Roles
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Role ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 403 {object} swagger403ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles/{id} [delete]
 func (app *application) dashboardDeleteRoleHandler(ctx *echo.Context) error {
 	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
 	if err != nil || id < 1 {

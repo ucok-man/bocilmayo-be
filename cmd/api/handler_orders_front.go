@@ -14,6 +14,18 @@ import (
 	"github.com/ucok-man/bocilmayo-backend/internal/data"
 )
 
+// frontGetAllOwnOrderHandler godoc
+// @Summary     Get own orders
+// @Description List authenticated user orders
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /orders [get]
 func (app *application) frontGetAllOwnOrderHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 	if user.IsAnonymous() {
@@ -107,6 +119,19 @@ func (app *application) frontGetAllOwnOrderHandler(ctx *echo.Context) error {
 	})
 }
 
+// frontGetOneOwnIdOrderHandler godoc
+// @Summary     Get own order by ID
+// @Description Get authenticated user order detail by numeric ID
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Order ID"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /orders/{id} [get]
 func (app *application) frontGetOneOwnIdOrderHandler(ctx *echo.Context) error {
 	user := app.contextGetUser(ctx)
 
@@ -133,6 +158,17 @@ func (app *application) frontGetOneOwnIdOrderHandler(ctx *echo.Context) error {
 	})
 }
 
+// frontGetOneInvoiceOrderHandler godoc
+// @Summary     Get order by invoice
+// @Description Get order detail by invoice code
+// @Tags        Orders
+// @Produce     json
+// @Param       invoice path string true "Order invoice"
+// @Success     200 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /orders/{invoice} [get]
 func (app *application) frontGetOneInvoiceOrderHandler(ctx *echo.Context) error {
 	invoice := strings.TrimSpace(ctx.Param("invoice"))
 	if invoice == "" {
@@ -157,6 +193,18 @@ func (app *application) frontGetOneInvoiceOrderHandler(ctx *echo.Context) error 
 	})
 }
 
+// frontCreateOrderHandler godoc
+// @Summary     Create order
+// @Description Create a new order and initialize payment transaction
+// @Tags        Orders
+// @Accept      json
+// @Produce     json
+// @Param       body body dto.CreateOrderRequest true "Create order payload"
+// @Success     201 {object} envelope
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /orders [post]
 func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 	// Baca payload request dari client.
 	var input dto.CreateOrderRequest
