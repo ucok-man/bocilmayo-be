@@ -16,7 +16,7 @@ import (
 // @Description List game genres with filter and pagination
 // @Tags        Game Genres
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerGameGenresResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -87,7 +87,7 @@ func (app *application) commonGetManyGameGenresHandler(ctx *echo.Context) error 
 // @Tags        Game Genres
 // @Produce     json
 // @Param       id path int true "Game Genre ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerGameGenreResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

@@ -16,7 +16,7 @@ import (
 // @Description List games with filter and pagination
 // @Tags        Games
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerGamesResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -117,7 +117,7 @@ func (app *application) commonGetManyGamesHandler(ctx *echo.Context) error {
 // @Tags        Games
 // @Produce     json
 // @Param       id path int true "Game ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerGameResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

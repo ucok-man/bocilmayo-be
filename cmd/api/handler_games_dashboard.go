@@ -21,7 +21,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreateGameDTO true "Create game payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerGameResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure     409 {object} swaggerErrorEnvelope
@@ -107,7 +107,7 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 // @Security    BearerAuth
 // @Param       id path int true "Game ID"
 // @Param       body body dto.DashboardPatchGameDTO true "Patch game payload"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerGameResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

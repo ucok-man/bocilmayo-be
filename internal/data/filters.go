@@ -48,6 +48,9 @@ func NormalizePagination(input Pagination, defaultPage, defaultPageSize, maxPage
 
 func ResolveSort(input Sort, allowed map[string]string, defaultField, defaultDirection string) Sort {
 	field := defaultField
+	if resolvedDefault, ok := allowed[defaultField]; ok {
+		field = resolvedDefault
+	}
 	if resolved, ok := allowed[input.Field]; ok {
 		field = resolved
 	}

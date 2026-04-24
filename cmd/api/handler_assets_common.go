@@ -19,7 +19,7 @@ import (
 // @Accept      mpfd
 // @Produce     json
 // @Param       image formData file true "Image file (.jpg, .jpeg, .png, .webp), max 5MB"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerUploadImageResponse
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /assets/images [post]

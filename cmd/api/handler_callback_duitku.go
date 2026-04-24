@@ -24,7 +24,7 @@ import (
 // @Accept      json
 // @Produce     json
 // @Param       body body dto.DuitkuCallbackRequest true "Duitku callback payload"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerDuitkuCallbackResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 403 {object} swagger403ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
@@ -268,7 +268,7 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 // @Accept      json
 // @Produce     json
 // @Param       body body dto.DuitkuCallbackRequest true "Duitku callback payload"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerDuitkuCallbackResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 403 {object} swagger403ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

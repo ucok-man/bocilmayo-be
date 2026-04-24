@@ -19,7 +19,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreateUserDTO true "Create user payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerUserResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -153,7 +153,7 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
-	if input.Username == nil && input.Image == nil && input.PhoneNumber == nil && input.CountryCode == nil && input.Password == nil && input.Roles == nil {
+	if input.Username == nil && input.Image == nil && input.PhoneNumber == nil && input.CountryCode == nil && input.Password == nil && input.Roles == nil && input.Balance == nil && input.Verified == nil {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
@@ -177,6 +177,13 @@ func (app *application) dashboardPatchUserHandler(ctx *echo.Context) error {
 	if input.CountryCode != nil {
 		user.CountryCode = *input.CountryCode
 	}
+	if input.Verified != nil {
+		user.Verified = *input.Verified
+	}
+	if input.Balance != nil {
+		user.Balance = *input.Balance
+	}
+
 	if input.Password != nil {
 		if err := user.SetPassword(*input.Password); err != nil {
 			return app.ErrInternalServer(err, "[dashboardPatchUserHandler] failed to hash password", ctx.Request())
@@ -242,13 +249,60 @@ func (app *application) dashboardDeleteUserHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "User removed successfully"})
 }
 
+// dashboardRestoreUserHandler godoc
+// @Summary     Restore user
+// @Description Restore inactive user account by ID from dashboard
+// @Tags        Users
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "User ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/users/{id}/restore [patch]
+func (app *application) dashboardRestoreUserHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid user id")
+	}
+
+	user, err := app.models.Users.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreUserHandler] failed to get user", ctx.Request())
+		}
+	}
+
+	if user.IsActive {
+		return app.ErrFailedValidation(envelope{"user": "user account is already active"})
+	}
+
+	err = app.models.Users.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"user": "user account is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreUserHandler] failed to restore user", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "User restored successfully"})
+}
+
 // dashboardGetManyUsersHandler godoc
 // @Summary     Get many users
 // @Description List users with filter, search, sorting, and pagination
 // @Tags        Users
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerUserResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope

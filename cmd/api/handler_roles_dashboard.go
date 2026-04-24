@@ -18,7 +18,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "Role ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerRoleResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
@@ -59,7 +59,7 @@ func (app *application) dashboardGetOneRoleHandler(ctx *echo.Context) error {
 // @Tags        Roles
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerRolesResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -132,7 +132,7 @@ func (app *application) dashboardGetManyRolesHandler(ctx *echo.Context) error {
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreateRoleDTO true "Create role payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerRoleResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure     409 {object} swaggerErrorEnvelope

@@ -16,7 +16,7 @@ import (
 // @Description List products with filter and pagination
 // @Tags        Products
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerProductsResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -108,7 +108,7 @@ func (app *application) commonGetManyProductsHandler(ctx *echo.Context) error {
 // @Tags        Products
 // @Produce     json
 // @Param       id path int true "Product ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerProductResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

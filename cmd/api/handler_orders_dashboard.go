@@ -18,7 +18,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "Order ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerOrderResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
@@ -54,7 +54,7 @@ func (app *application) dashboardGetOneIdOrderHandler(ctx *echo.Context) error {
 // @Tags        Orders
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerOrdersResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 403 {object} swagger403ErrorEnvelope

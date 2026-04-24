@@ -59,7 +59,11 @@ func (app *application) signinHelper(ctx *echo.Context, permission data.Permissi
 		return app.ErrInternalServer(err, "[signinHelper] failed to create authentication token", ctx.Request())
 	}
 
-	return ctx.JSON(http.StatusOK, envelope{"user_id": user.ID, "authentication_token": token.Value})
+	return ctx.JSON(http.StatusOK, envelope{
+		"user_id":              user.ID,
+		"username":             user.Username,
+		"authentication_token": token.Value,
+	})
 
 }
 

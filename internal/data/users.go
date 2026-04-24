@@ -25,6 +25,7 @@ type User struct {
 	PhoneNumber string   `json:"phone_number"`
 	CountryCode string   `json:"country_code"`
 	Verified    bool     `json:"verified"`
+	Balance     int64    `json:"balance"`
 
 	Roles []*Role `json:"roles,omitzero"`
 }
@@ -73,7 +74,7 @@ func (m UserModel) InsertOne(user *User) error {
 func (m UserModel) GetOneByID(id int64) (*User, error) {
 	query := `
 	select id, created_at, updated_at, is_active, version,
-	username, password, image, phone_number, country_code, verified
+	username, password, image, phone_number, country_code, verified, balance
 	from users
 	where id = $1`
 
@@ -83,7 +84,7 @@ func (m UserModel) GetOneByID(id int64) (*User, error) {
 
 	err := m.db.QueryRowContext(ctx, query, id).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
-		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified,
+		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified, &user.Balance,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -98,7 +99,7 @@ func (m UserModel) GetOneByID(id int64) (*User, error) {
 func (m UserModel) GetOneByUsername(username string) (*User, error) {
 	query := `
 	select id, created_at, updated_at, is_active, version,
-	username, password, image, phone_number, country_code, verified
+	username, password, image, phone_number, country_code, verified, balance
 	from users
 	where username = $1`
 
@@ -108,7 +109,7 @@ func (m UserModel) GetOneByUsername(username string) (*User, error) {
 
 	err := m.db.QueryRowContext(ctx, query, username).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
-		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified,
+		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified, &user.Balance,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -123,7 +124,7 @@ func (m UserModel) GetOneByUsername(username string) (*User, error) {
 func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, error) {
 	query := `
 	select id, created_at, updated_at, is_active, version,
-	username, password, image, phone_number, country_code, verified
+	username, password, image, phone_number, country_code, verified, balance
 	from users
 	where phone_number = $1 and country_code = $2`
 
@@ -133,7 +134,7 @@ func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, 
 
 	err := m.db.QueryRowContext(ctx, query, phoneNumber, countryCode).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
-		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified,
+		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified, &user.Balance,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -148,7 +149,7 @@ func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, 
 func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error) {
 	query := `
 	select u.id, u.created_at, u.updated_at, u.is_active, u.version,
-	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified
+	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified, u.balance
 	from users u
 	join tokens t on t.user_id = u.id
 	where t.value = $1 and t.scope = $2 and t.expiry > now()`
@@ -159,7 +160,7 @@ func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error)
 
 	err := m.db.QueryRowContext(ctx, query, tokenValue, scope).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
-		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified,
+		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified, &user.Balance,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -237,7 +238,7 @@ func (m UserModel) GetMany(params QueryOptions) ([]*User, Metadata, error) {
 
 	baseQuery := fmt.Sprintf(`
 		select id, created_at, updated_at, is_active, version,
-		username, password, image, phone_number, country_code, verified
+		username, password, image, phone_number, country_code, verified, balance
 		from users
 		where %s
 		order by %s %s`, whereClause, sortField, sortDirection)
@@ -272,6 +273,7 @@ func (m UserModel) GetMany(params QueryOptions) ([]*User, Metadata, error) {
 			&user.PhoneNumber,
 			&user.CountryCode,
 			&user.Verified,
+			&user.Balance,
 		)
 		if err != nil {
 			return nil, Metadata{}, err
@@ -323,7 +325,7 @@ where id = $2 and is_active = true`
 func (m UserModel) GetManyForRole(roleID int64) ([]*User, error) {
 	query := `
 	select u.id, u.created_at, u.updated_at, u.is_active, u.version,
-	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified
+	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified, u.balance
 	from users u
 	join user_role_mappings urm on urm.user_id = u.id
 	where urm.role_id = $1 and u.is_active = true`
@@ -353,6 +355,7 @@ func (m UserModel) GetManyForRole(roleID int64) ([]*User, error) {
 			&user.PhoneNumber,
 			&user.CountryCode,
 			&user.Verified,
+			&user.Balance,
 		)
 		if err != nil {
 			return nil, err
@@ -369,21 +372,27 @@ func (m UserModel) GetManyForRole(roleID int64) ([]*User, error) {
 
 func (m UserModel) UpdateOne(user *User) error {
 	query := `update users
-set username = $1, password = $2, image = $3, phone_number = $4, country_code = $5, verified = $6, updated_at = now(), version = version + 1
-where id = $7 and version = $8
+set username = $1, password = $2, image = $3, phone_number = $4, country_code = $5, verified = $6, balance = $7, updated_at = now(), version = version + 1
+where id = $8 and version = $9
 returning updated_at, version`
 
-	args := []any{user.Username, user.Password.hash, user.Image, user.PhoneNumber, user.CountryCode, user.Verified, user.ID, user.Version}
+	args := []any{user.Username, user.Password.hash, user.Image, user.PhoneNumber, user.CountryCode, user.Verified, user.Balance, user.ID, user.Version}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
 	err := m.db.QueryRowContext(ctx, query, args...).Scan(&user.UpdatedAt, &user.Version)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		switch {
+		case err == sql.ErrNoRows:
 			return ErrEditConflict
+		case strings.Contains(err.Error(), "users_username_key"):
+			return ErrDuplicateUsername
+		case strings.Contains(err.Error(), "users_phone_number_key"):
+			return ErrDuplicatePhoneNumber
+		default:
+			return err
 		}
-		return err
 	}
 
 	return nil
@@ -393,6 +402,31 @@ func (m UserModel) DeleteOneSoft(id int64) error {
 	query := `update users
 set is_active = false, updated_at = now(), version = version + 1
 where id = $1 and is_active = true`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}
+
+func (m UserModel) RestoreOneSoft(id int64) error {
+	query := `update users
+set is_active = true, updated_at = now(), version = version + 1
+where id = $1 and is_active = false`
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

@@ -18,7 +18,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreateGameGenreDTO true "Create game genre payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerGameGenreResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope

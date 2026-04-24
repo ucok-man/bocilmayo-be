@@ -16,7 +16,7 @@ import (
 // @Tags        Users
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerUserResponse
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Router      /users/me [get]
 func (app *application) frontGetOneOwnProfileHandler(ctx *echo.Context) error {

@@ -20,7 +20,7 @@ import (
 // @Tags        Orders
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerOrdersResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -126,7 +126,7 @@ func (app *application) frontGetAllOwnOrderHandler(ctx *echo.Context) error {
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "Order ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerOrderResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
@@ -164,7 +164,7 @@ func (app *application) frontGetOneOwnIdOrderHandler(ctx *echo.Context) error {
 // @Tags        Orders
 // @Produce     json
 // @Param       invoice path string true "Order invoice"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerOrderResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -200,7 +200,7 @@ func (app *application) frontGetOneInvoiceOrderHandler(ctx *echo.Context) error 
 // @Accept      json
 // @Produce     json
 // @Param       body body dto.CreateOrderRequest true "Create order payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerOrderResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

@@ -377,7 +377,7 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 		join order_providers op on op.id = o.order_provider_id
 		where %s`, whereClause)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	var totalRecords int
@@ -386,10 +386,22 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 	}
 
 	baseQuery := fmt.Sprintf(`
-		select o.id
+		select
+			o.id, o.created_at, o.updated_at, o.is_active, o.version,
+			o.invoice, o.status, o.note, o.logs, o.order_account_id, o.order_product_id, o.order_game_id, o.order_payment_method_id, o.order_payment_id, o.order_provider_id,
+			oa.id, oa.username, oa.phone_number, oa.country_code, oa.reference_id,
+			opr.id, opr.name, opr.sku, opr.price, opr.quantity, opr.reference_id,
+			og.id, og.name, og.slug, og.provider, og.target_fields, og.reference_id,
+			opm.id, opm.name, opm.provider, opm.code, opm.fee_flat, opm.fee_percent, opm.reference_id,
+			op.id, op.name, op.data,
+			pay.id, pay.base_amount, pay.fee_amount, pay.deprecated_uniq_amount, pay.discount_amount, pay.total_amount, pay.paid_at, pay.payment_data
 		from orders o
 		join order_accounts oa on oa.id = o.order_account_id
+		join order_products opr on opr.id = o.order_product_id
+		join order_games og on og.id = o.order_game_id
+		join order_payment_methods opm on opm.id = o.order_payment_method_id
 		join order_providers op on op.id = o.order_provider_id
+		join order_payment pay on pay.id = o.order_payment_id
 		where %s
 		order by %s %s`, whereClause, sortField, sortDirection)
 	dataQuery := baseQuery
@@ -409,17 +421,105 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 
 	orders := make([]*Order, 0)
 	for rows.Next() {
-		var orderID int64
-		if err := rows.Scan(&orderID); err != nil {
+		var order Order
+		var account OrderAccount
+		var accountReferenceID sql.NullInt64
+		var product OrderProduct
+		var game OrderGame
+		var gameTargetFieldsJSON []byte
+		var paymentMethod OrderPaymentMethod
+		var provider OrderProvider
+		var providerDataJSON []byte
+		var payment OrderPayment
+		var paymentDataJSON []byte
+
+		if err := rows.Scan(
+			&order.ID,
+			&order.CreatedAt,
+			&order.UpdatedAt,
+			&order.IsActive,
+			&order.Version,
+			&order.Invoice,
+			&order.Status,
+			&order.Note,
+			pq.Array(&order.Logs),
+			&order.OrderAccountID,
+			&order.OrderProductID,
+			&order.OrderGameID,
+			&order.OrderPaymentMethodID,
+			&order.OrderPaymentID,
+			&order.OrderProviderID,
+			&account.ID,
+			&account.Username,
+			&account.PhoneNumber,
+			&account.CountryCode,
+			&accountReferenceID,
+			&product.ID,
+			&product.Name,
+			&product.SKU,
+			&product.Price,
+			&product.Quantity,
+			&product.ReferenceID,
+			&game.ID,
+			&game.Name,
+			&game.Slug,
+			&game.Provider,
+			&gameTargetFieldsJSON,
+			&game.ReferenceID,
+			&paymentMethod.ID,
+			&paymentMethod.Name,
+			&paymentMethod.Provider,
+			&paymentMethod.Code,
+			&paymentMethod.FeeFlat,
+			&paymentMethod.FeePercent,
+			&paymentMethod.ReferenceID,
+			&provider.ID,
+			&provider.Name,
+			&providerDataJSON,
+			&payment.ID,
+			&payment.BaseAmount,
+			&payment.FeeAmount,
+			&payment.DeprecatedUniqAmount,
+			&payment.DiscountAmount,
+			&payment.TotalAmount,
+			&payment.PaidAt,
+			&paymentDataJSON,
+		); err != nil {
 			return nil, Metadata{}, err
 		}
 
-		order, err := m.GetOneByID(orderID)
-		if err != nil {
-			return nil, Metadata{}, err
+		if accountReferenceID.Valid {
+			account.ReferenceID = accountReferenceID.Int64
 		}
 
-		orders = append(orders, order)
+		if len(gameTargetFieldsJSON) > 0 {
+			var targetFields []*TargetField
+			if err := json.Unmarshal(gameTargetFieldsJSON, &targetFields); err != nil {
+				return nil, Metadata{}, err
+			}
+			game.TargetFields = targetFields
+		}
+
+		if len(providerDataJSON) > 0 {
+			provider.Data = providerDataJSON
+		}
+
+		if len(paymentDataJSON) > 0 {
+			var paymentData PaymentData
+			if err := json.Unmarshal(paymentDataJSON, &paymentData); err != nil {
+				return nil, Metadata{}, err
+			}
+			payment.PaymentData = &paymentData
+		}
+
+		order.OrderAccount = &account
+		order.OrderProduct = &product
+		order.OrderGame = &game
+		order.OrderPaymentMethod = &paymentMethod
+		order.OrderProvider = &provider
+		order.OrderPayment = &payment
+
+		orders = append(orders, &order)
 	}
 
 	if err := rows.Err(); err != nil {

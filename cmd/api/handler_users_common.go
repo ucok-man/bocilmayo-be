@@ -16,7 +16,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "User ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerUserResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

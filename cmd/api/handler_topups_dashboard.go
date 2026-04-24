@@ -17,7 +17,7 @@ import (
 // @Tags        Topups
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerTopupsResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -119,7 +119,7 @@ func (app *application) dashboardGetAllTopupsHandler(ctx *echo.Context) error {
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "Topup ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerTopupResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
@@ -157,7 +157,7 @@ func (app *application) dashboardGetOneIdTopupHandler(ctx *echo.Context) error {
 // @Security    BearerAuth
 // @Param       id path int true "Topup ID"
 // @Param       body body dto.DashboardPatchTopupDTO true "Patch topup payload"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerTopupResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

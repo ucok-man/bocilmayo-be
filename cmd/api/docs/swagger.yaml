@@ -1,5 +1,614 @@
 basePath: /api/v1
 definitions:
+  data.Game:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      game_categories:
+        items:
+          $ref: '#/definitions/data.GameCategory'
+        type: array
+      game_genres:
+        items:
+          $ref: '#/definitions/data.GameGenre'
+        type: array
+      id:
+        type: integer
+      image_background:
+        type: string
+      image_logo:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      orders_count:
+        type: integer
+      products:
+        items:
+          $ref: '#/definitions/data.Product'
+        type: array
+      provider:
+        type: string
+      slug:
+        type: string
+      target_fields:
+        items:
+          $ref: '#/definitions/data.TargetField'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+      views_count:
+        type: integer
+    type: object
+  data.GameCategory:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      games:
+        items:
+          $ref: '#/definitions/data.Game'
+        type: array
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      sort_order:
+        type: integer
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.GameGenre:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      games:
+        items:
+          $ref: '#/definitions/data.Game'
+        type: array
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.Metadata:
+    properties:
+      current_page:
+        type: integer
+      first_page:
+        type: integer
+      last_page:
+        type: integer
+      page_size:
+        type: integer
+      total_records:
+        type: integer
+    type: object
+  data.OrderAccount:
+    properties:
+      country_code:
+        type: string
+      id:
+        type: integer
+      phone_number:
+        type: string
+      reference_id:
+        type: integer
+      username:
+        type: string
+    type: object
+  data.OrderGame:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      provider:
+        type: string
+      reference_id:
+        type: integer
+      slug:
+        type: string
+      target_fields:
+        items:
+          $ref: '#/definitions/data.TargetField'
+        type: array
+    type: object
+  data.OrderPayment:
+    properties:
+      base_amount:
+        type: integer
+      deprecated_uniq_amount:
+        type: integer
+      discount_amount:
+        type: integer
+      fee_amount:
+        type: integer
+      id:
+        type: integer
+      paid_at:
+        type: string
+      payment_data:
+        $ref: '#/definitions/data.PaymentData'
+      total_amount:
+        type: integer
+    type: object
+  data.OrderPaymentMethod:
+    properties:
+      code:
+        type: string
+      fee_flat:
+        type: integer
+      fee_percent:
+        type: number
+      id:
+        type: integer
+      name:
+        type: string
+      provider:
+        $ref: '#/definitions/data.PaymentMethodProvider'
+      reference_id:
+        type: integer
+    type: object
+  data.OrderProduct:
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      price:
+        type: integer
+      quantity:
+        type: integer
+      reference_id:
+        type: integer
+      sku:
+        type: string
+    type: object
+  data.OrderStatus:
+    enum:
+    - pending
+    - processing
+    - success
+    - failed
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - OrderStatusPending
+    - OrderStatusProcessing
+    - OrderStatusSuccess
+    - OrderStatusFailed
+    - OrderStatusCancelled
+  data.PaymentData:
+    properties:
+      channel:
+        type: string
+      data:
+        $ref: '#/definitions/data.PaymentDetail'
+      merchant_order_id:
+        type: string
+      payment_method_code:
+        type: string
+      payment_method_id:
+        type: integer
+    type: object
+  data.PaymentDetail:
+    properties:
+      amount:
+        type: integer
+      app_url:
+        type: string
+      merchant_code:
+        type: string
+      payment_url:
+        type: string
+      provider:
+        type: string
+      qr_string:
+        type: string
+      reference:
+        type: string
+      status_code:
+        type: string
+      status_message:
+        type: string
+      va_number:
+        type: string
+    type: object
+  data.PaymentMethod:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      fee_flat:
+        type: integer
+      fee_percent:
+        type: number
+      id:
+        type: integer
+      image:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      payment_method_category:
+        $ref: '#/definitions/data.PaymentMethodCategory'
+      payment_method_category_id:
+        type: integer
+      provider:
+        $ref: '#/definitions/data.PaymentMethodProvider'
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.PaymentMethodCategory:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      payment_methods:
+        items:
+          $ref: '#/definitions/data.PaymentMethod'
+        type: array
+      sort_order:
+        type: integer
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.PaymentMethodProvider:
+    enum:
+    - manual
+    - duitku
+    - other
+    type: string
+    x-enum-varnames:
+    - PaymentMethodProviderManual
+    - PaymentMethodProviderDuitku
+    - PaymentMethodProviderOther
+  data.Permission:
+    properties:
+      code:
+        $ref: '#/definitions/data.PermissionType'
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      roles:
+        items:
+          $ref: '#/definitions/data.Role'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.PermissionType:
+    enum:
+    - front:sign_in
+    - front:sign_out
+    - front:activate_account
+    - front:request_otp
+    - front:password_reset
+    - front:update_user
+    - dashboard:sign_in
+    - dashboard:sign_out
+    type: string
+    x-enum-varnames:
+    - PermFrontSignIn
+    - PermFrontSignOut
+    - PermFrontActivateAccount
+    - PermFrontRequestOTP
+    - PermFrontPasswordReset
+    - PermFrontUpdateUser
+    - PermDashboardSignIn
+    - PermDashboardSignOut
+  data.Product:
+    properties:
+      created_at:
+        type: string
+      game:
+        $ref: '#/definitions/data.Game'
+      game_id:
+        type: integer
+      icon:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      price_member:
+        type: integer
+      price_non_member:
+        type: integer
+      product_category:
+        $ref: '#/definitions/data.ProductCategory'
+      product_category_id:
+        type: integer
+      provider:
+        $ref: '#/definitions/data.ProductProvider'
+      provider_id:
+        type: integer
+      sku:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.ProductCategory:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      products:
+        items:
+          $ref: '#/definitions/data.Product'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.ProductProvider:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      products:
+        items:
+          $ref: '#/definitions/data.Product'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.Role:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        $ref: '#/definitions/data.RoleType'
+      permissions:
+        items:
+          $ref: '#/definitions/data.Permission'
+        type: array
+      updated_at:
+        type: string
+      users:
+        items:
+          $ref: '#/definitions/data.User'
+        type: array
+      version:
+        type: integer
+    type: object
+  data.RoleType:
+    enum:
+    - superadmin
+    - user
+    type: string
+    x-enum-varnames:
+    - RoleSuperAdmin
+    - RoleUser
+  data.TargetField:
+    properties:
+      id:
+        description: This is unique uuid v4, genrated from our systems.
+        type: string
+      instruction:
+        type: string
+      label:
+        type: string
+      select_options:
+        description: diisi hanya jika type adalah select
+        items:
+          properties:
+            label:
+              type: string
+            value:
+              type: string
+          type: object
+        type: array
+      separator:
+        type: string
+      type:
+        $ref: '#/definitions/data.TargetFieldType'
+      user_value:
+        type: string
+      validations:
+        allOf:
+        - $ref: '#/definitions/data.TargetFieldValidation'
+        description: diisi hanya jika type adalah input
+    type: object
+  data.TargetFieldType:
+    enum:
+    - input
+    - select
+    type: string
+    x-enum-varnames:
+    - TargetFieldTypeString
+    - TargetFieldTypeNumber
+  data.TargetFieldValidation:
+    enum:
+    - number_only
+    - text_only
+    - alphanumeric
+    type: string
+    x-enum-varnames:
+    - TargetFieldValidationNumberOnly
+    - TargetFieldValidationTextOnly
+    - TargetFieldValidationAlphanumeric
+  data.Topup:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      invoice:
+        type: string
+      is_active:
+        type: boolean
+      note:
+        type: string
+      status:
+        $ref: '#/definitions/data.TopupStatus'
+      topup_account:
+        $ref: '#/definitions/data.TopupAccount'
+      topup_account_id:
+        type: integer
+      topup_payment:
+        $ref: '#/definitions/data.TopupPayment'
+      topup_payment_id:
+        type: integer
+      topup_payment_method:
+        $ref: '#/definitions/data.TopupPaymentMethod'
+      topup_payment_method_id:
+        type: integer
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  data.TopupAccount:
+    properties:
+      country_code:
+        type: string
+      id:
+        type: integer
+      phone_number:
+        type: string
+      reference_id:
+        type: integer
+      username:
+        type: string
+    type: object
+  data.TopupPayment:
+    properties:
+      base_amount:
+        type: integer
+      deprecated_uniq_amount:
+        type: integer
+      fee_amount:
+        type: integer
+      id:
+        type: integer
+      paid_at:
+        type: string
+      payment_data:
+        $ref: '#/definitions/data.PaymentData'
+      total_amount:
+        type: integer
+    type: object
+  data.TopupPaymentMethod:
+    properties:
+      code:
+        type: string
+      fee_flat:
+        type: integer
+      fee_percent:
+        type: number
+      id:
+        type: integer
+      name:
+        type: string
+      provider:
+        $ref: '#/definitions/data.PaymentMethodProvider'
+      reference_id:
+        type: integer
+    type: object
+  data.TopupStatus:
+    enum:
+    - pending
+    - success
+    - cancelled
+    type: string
+    x-enum-varnames:
+    - TopupStatusPending
+    - TopupStatusSuccess
+    - TopupStatusCancelled
+  data.User:
+    properties:
+      balance:
+        type: integer
+      country_code:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: integer
+      image:
+        type: string
+      is_active:
+        type: boolean
+      phone_number:
+        type: string
+      roles:
+        items:
+          $ref: '#/definitions/data.Role'
+        type: array
+      updated_at:
+        type: string
+      username:
+        type: string
+      verified:
+        type: boolean
+      version:
+        type: integer
+    type: object
   dto.CommonRemoveGameImageDTO:
     properties:
       url:
@@ -502,6 +1111,9 @@ definitions:
     type: object
   dto.DashboardPatchUserDTO:
     properties:
+      balance:
+        minimum: 0
+        type: integer
       country_code:
         maxLength: 3
         minLength: 1
@@ -524,6 +1136,8 @@ definitions:
         maxLength: 255
         minLength: 3
         type: string
+      verified:
+        type: boolean
     required:
     - roles
     type: object
@@ -738,9 +1352,6 @@ definitions:
     - select_options
     - type
     type: object
-  main.envelope:
-    additionalProperties: {}
-    type: object
   main.swagger400ErrorEnvelope:
     properties:
       error:
@@ -856,6 +1467,146 @@ definitions:
         example: a3f1b2c4...
         type: string
     type: object
+  main.swaggerDashboardStatisticEntitySummary:
+    properties:
+      active:
+        type: integer
+      inactive:
+        type: integer
+      total:
+        type: integer
+    type: object
+  main.swaggerDashboardStatisticFilters:
+    properties:
+      from:
+        type: string
+      is_active:
+        type: boolean
+      order_provider:
+        type: string
+      order_status:
+        type: string
+      payment_provider:
+        type: string
+      to:
+        type: string
+      topup_status:
+        type: string
+    type: object
+  main.swaggerDashboardStatisticOrderSummary:
+    properties:
+      active:
+        type: integer
+      cancelled:
+        type: integer
+      failed:
+        type: integer
+      gross_amount:
+        type: integer
+      inactive:
+        type: integer
+      paid_amount:
+        type: integer
+      pending:
+        type: integer
+      processing:
+        type: integer
+      provider:
+        properties:
+          duitku:
+            type: integer
+          manual:
+            type: integer
+          other:
+            type: integer
+        type: object
+      success:
+        type: integer
+      total:
+        type: integer
+    type: object
+  main.swaggerDashboardStatisticSummary:
+    properties:
+      game_categories:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      game_genres:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      games:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      orders:
+        $ref: '#/definitions/main.swaggerDashboardStatisticOrderSummary'
+      payment_method_categories:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      payment_methods:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      product_categories:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      product_providers:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      products:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      roles:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+      topups:
+        $ref: '#/definitions/main.swaggerDashboardStatisticTopupSummary'
+      users:
+        $ref: '#/definitions/main.swaggerDashboardStatisticEntitySummary'
+    type: object
+  main.swaggerDashboardStatisticTopupSummary:
+    properties:
+      active:
+        type: integer
+      cancelled:
+        type: integer
+      gross_amount:
+        type: integer
+      inactive:
+        type: integer
+      paid_amount:
+        type: integer
+      pending:
+        type: integer
+      provider:
+        properties:
+          duitku:
+            type: integer
+          manual:
+            type: integer
+          other:
+            type: integer
+        type: object
+      success:
+        type: integer
+      total:
+        type: integer
+    type: object
+  main.swaggerDashboardStatisticsResponse:
+    properties:
+      filters:
+        $ref: '#/definitions/main.swaggerDashboardStatisticFilters'
+      summary:
+        $ref: '#/definitions/main.swaggerDashboardStatisticSummary'
+    type: object
+  main.swaggerDigiflazzCallbackResponse:
+    properties:
+      invoice:
+        type: string
+      message:
+        type: string
+      ref_id:
+        type: string
+      status:
+        $ref: '#/definitions/data.OrderStatus'
+    type: object
+  main.swaggerDuitkuCallbackResponse:
+    properties:
+      merchant_order_id:
+        type: string
+      message:
+        type: string
+      status:
+        $ref: '#/definitions/data.OrderStatus'
+    type: object
   main.swaggerErrorDetail:
     properties:
       code:
@@ -874,6 +1625,48 @@ definitions:
       error:
         $ref: '#/definitions/main.swaggerErrorDetail'
     type: object
+  main.swaggerGameCategoriesResponse:
+    properties:
+      game_categories:
+        items:
+          $ref: '#/definitions/data.GameCategory'
+        type: array
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+    type: object
+  main.swaggerGameCategoryResponse:
+    properties:
+      game_category:
+        $ref: '#/definitions/data.GameCategory'
+    type: object
+  main.swaggerGameGenreResponse:
+    properties:
+      game_genre:
+        $ref: '#/definitions/data.GameGenre'
+    type: object
+  main.swaggerGameGenresResponse:
+    properties:
+      game_genres:
+        items:
+          $ref: '#/definitions/data.GameGenre'
+        type: array
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+    type: object
+  main.swaggerGameResponse:
+    properties:
+      game:
+        $ref: '#/definitions/data.Game'
+    type: object
+  main.swaggerGamesResponse:
+    properties:
+      games:
+        items:
+          $ref: '#/definitions/data.Game'
+        type: array
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+    type: object
   main.swaggerHealthcheckResponse:
     properties:
       status:
@@ -888,6 +1681,157 @@ definitions:
         example: OTP verified successfully
         type: string
     type: object
+  main.swaggerOrder:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      invoice:
+        type: string
+      is_active:
+        type: boolean
+      note:
+        type: string
+      order_account:
+        $ref: '#/definitions/data.OrderAccount'
+      order_game:
+        $ref: '#/definitions/data.OrderGame'
+      order_payment:
+        $ref: '#/definitions/data.OrderPayment'
+      order_payment_method:
+        $ref: '#/definitions/data.OrderPaymentMethod'
+      order_product:
+        $ref: '#/definitions/data.OrderProduct'
+      order_provider:
+        $ref: '#/definitions/main.swaggerOrderProvider'
+      status:
+        $ref: '#/definitions/data.OrderStatus'
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  main.swaggerOrderProvider:
+    properties:
+      data: {}
+      id:
+        type: integer
+      name:
+        type: string
+    type: object
+  main.swaggerOrderResponse:
+    properties:
+      order:
+        $ref: '#/definitions/main.swaggerOrder'
+    type: object
+  main.swaggerOrdersResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      orders:
+        items:
+          $ref: '#/definitions/main.swaggerOrder'
+        type: array
+    type: object
+  main.swaggerPaymentMethodCategoriesResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      payment_method_categories:
+        items:
+          $ref: '#/definitions/data.PaymentMethodCategory'
+        type: array
+    type: object
+  main.swaggerPaymentMethodCategoryResponse:
+    properties:
+      payment_method_category:
+        $ref: '#/definitions/data.PaymentMethodCategory'
+    type: object
+  main.swaggerPaymentMethodResponse:
+    properties:
+      payment_method:
+        $ref: '#/definitions/data.PaymentMethod'
+    type: object
+  main.swaggerPaymentMethodsResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      payment_methods:
+        items:
+          $ref: '#/definitions/data.PaymentMethod'
+        type: array
+    type: object
+  main.swaggerPermissionResponse:
+    properties:
+      permission:
+        $ref: '#/definitions/data.Permission'
+    type: object
+  main.swaggerPermissionsResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      permissions:
+        items:
+          $ref: '#/definitions/data.Permission'
+        type: array
+    type: object
+  main.swaggerProductCategoriesResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      product_categories:
+        items:
+          $ref: '#/definitions/data.ProductCategory'
+        type: array
+    type: object
+  main.swaggerProductCategoryResponse:
+    properties:
+      product_category:
+        $ref: '#/definitions/data.ProductCategory'
+    type: object
+  main.swaggerProductProviderResponse:
+    properties:
+      product_provider:
+        $ref: '#/definitions/data.ProductProvider'
+    type: object
+  main.swaggerProductProvidersResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      product_providers:
+        items:
+          $ref: '#/definitions/data.ProductProvider'
+        type: array
+    type: object
+  main.swaggerProductResponse:
+    properties:
+      product:
+        $ref: '#/definitions/data.Product'
+    type: object
+  main.swaggerProductsResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      products:
+        items:
+          $ref: '#/definitions/data.Product'
+        type: array
+    type: object
+  main.swaggerRoleResponse:
+    properties:
+      role:
+        $ref: '#/definitions/data.Role'
+    type: object
+  main.swaggerRolesResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      roles:
+        items:
+          $ref: '#/definitions/data.Role'
+        type: array
+    type: object
   main.swaggerSignInResponse:
     properties:
       authentication_token:
@@ -895,6 +1839,9 @@ definitions:
       user_id:
         example: 42
         type: integer
+      username:
+        example: admin_bocil
+        type: string
     type: object
   main.swaggerSystemInfo:
     properties:
@@ -905,8 +1852,31 @@ definitions:
         example: 1.0.0
         type: string
     type: object
+  main.swaggerTopupResponse:
+    properties:
+      topup:
+        $ref: '#/definitions/data.Topup'
+    type: object
+  main.swaggerTopupsResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/data.Metadata'
+      topups:
+        items:
+          $ref: '#/definitions/data.Topup'
+        type: array
+    type: object
+  main.swaggerUploadImageResponse:
+    properties:
+      url:
+        example: https://cdn.example.com/images/abc.png
+        type: string
+    type: object
   main.swaggerUser:
     properties:
+      balance:
+        example: 0
+        type: integer
       country_code:
         example: "62"
         type: string
@@ -924,6 +1894,10 @@ definitions:
       phone_number:
         example: "81234567890"
         type: string
+      roles:
+        items:
+          $ref: '#/definitions/data.Role'
+        type: array
       updated_at:
         type: string
       username:
@@ -1041,7 +2015,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerUploadImageResponse'
         "422":
           description: Unprocessable Entity
           schema:
@@ -1070,7 +2044,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerDigiflazzCallbackResponse'
         "400":
           description: Bad Request
           schema:
@@ -1108,7 +2082,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerDuitkuCallbackResponse'
         "400":
           description: Bad Request
           schema:
@@ -1150,7 +2124,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerDuitkuCallbackResponse'
         "400":
           description: Bad Request
           schema:
@@ -1191,7 +2165,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerDuitkuCallbackResponse'
         "400":
           description: Bad Request
           schema:
@@ -1224,7 +2198,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameCategoriesResponse'
         "400":
           description: Bad Request
           schema:
@@ -1257,7 +2231,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -1330,7 +2304,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -1407,7 +2381,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameGenresResponse'
         "400":
           description: Bad Request
           schema:
@@ -1440,7 +2414,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameGenreResponse'
         "400":
           description: Bad Request
           schema:
@@ -1513,7 +2487,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameGenreResponse'
         "400":
           description: Bad Request
           schema:
@@ -1590,7 +2564,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGamesResponse'
         "400":
           description: Bad Request
           schema:
@@ -1623,7 +2597,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameResponse'
         "400":
           description: Bad Request
           schema:
@@ -1700,7 +2674,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameResponse'
         "400":
           description: Bad Request
           schema:
@@ -1738,7 +2712,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameResponse'
         "400":
           description: Bad Request
           schema:
@@ -1777,7 +2751,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrdersResponse'
         "400":
           description: Bad Request
           schema:
@@ -1854,7 +2828,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrderResponse'
         "400":
           description: Bad Request
           schema:
@@ -1937,7 +2911,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodCategoriesResponse'
         "400":
           description: Bad Request
           schema:
@@ -1970,7 +2944,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -2043,7 +3017,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -2081,7 +3055,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -2120,7 +3094,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodsResponse'
         "400":
           description: Bad Request
           schema:
@@ -2153,7 +3127,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodResponse'
         "400":
           description: Bad Request
           schema:
@@ -2226,7 +3200,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodResponse'
         "400":
           description: Bad Request
           schema:
@@ -2303,7 +3277,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPermissionsResponse'
         "400":
           description: Bad Request
           schema:
@@ -2340,7 +3314,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPermissionResponse'
         "400":
           description: Bad Request
           schema:
@@ -2371,7 +3345,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductCategoriesResponse'
         "400":
           description: Bad Request
           schema:
@@ -2404,7 +3378,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -2477,7 +3451,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -2554,7 +3528,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductProvidersResponse'
         "400":
           description: Bad Request
           schema:
@@ -2587,7 +3561,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductProviderResponse'
         "400":
           description: Bad Request
           schema:
@@ -2660,7 +3634,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductProviderResponse'
         "400":
           description: Bad Request
           schema:
@@ -2737,7 +3711,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductsResponse'
         "400":
           description: Bad Request
           schema:
@@ -2770,7 +3744,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductResponse'
         "400":
           description: Bad Request
           schema:
@@ -2843,7 +3817,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductResponse'
         "400":
           description: Bad Request
           schema:
@@ -2920,7 +3894,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerRolesResponse'
         "400":
           description: Bad Request
           schema:
@@ -2959,7 +3933,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerRoleResponse'
         "400":
           description: Bad Request
           schema:
@@ -3040,7 +4014,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerRoleResponse'
         "400":
           description: Bad Request
           schema:
@@ -3188,7 +4162,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerDashboardStatisticsResponse'
         "400":
           description: Bad Request
           schema:
@@ -3219,7 +4193,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupsResponse'
         "400":
           description: Bad Request
           schema:
@@ -3292,7 +4266,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupResponse'
         "400":
           description: Bad Request
           schema:
@@ -3336,7 +4310,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupResponse'
         "400":
           description: Bad Request
           schema:
@@ -3375,7 +4349,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerUserResponse'
         "400":
           description: Bad Request
           schema:
@@ -3414,7 +4388,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerUserResponse'
         "400":
           description: Bad Request
           schema:
@@ -3487,7 +4461,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerUserResponse'
         "400":
           description: Bad Request
           schema:
@@ -3583,7 +4557,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameCategoriesResponse'
         "400":
           description: Bad Request
           schema:
@@ -3614,7 +4588,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -3639,7 +4613,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameGenresResponse'
         "400":
           description: Bad Request
           schema:
@@ -3670,7 +4644,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameGenreResponse'
         "400":
           description: Bad Request
           schema:
@@ -3695,7 +4669,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGamesResponse'
         "400":
           description: Bad Request
           schema:
@@ -3726,7 +4700,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerGameResponse'
         "400":
           description: Bad Request
           schema:
@@ -3764,7 +4738,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrdersResponse'
         "400":
           description: Bad Request
           schema:
@@ -3803,7 +4777,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrderResponse'
         "400":
           description: Bad Request
           schema:
@@ -3834,7 +4808,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrderResponse'
         "400":
           description: Bad Request
           schema:
@@ -3871,7 +4845,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerOrderResponse'
         "400":
           description: Bad Request
           schema:
@@ -3896,7 +4870,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodsResponse'
         "400":
           description: Bad Request
           schema:
@@ -3927,7 +4901,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerPaymentMethodResponse'
         "400":
           description: Bad Request
           schema:
@@ -3952,7 +4926,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductCategoriesResponse'
         "400":
           description: Bad Request
           schema:
@@ -3983,7 +4957,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductCategoryResponse'
         "400":
           description: Bad Request
           schema:
@@ -4008,7 +4982,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductProvidersResponse'
         "400":
           description: Bad Request
           schema:
@@ -4039,7 +5013,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductProviderResponse'
         "400":
           description: Bad Request
           schema:
@@ -4064,7 +5038,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductsResponse'
         "400":
           description: Bad Request
           schema:
@@ -4095,7 +5069,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerProductResponse'
         "400":
           description: Bad Request
           schema:
@@ -4314,7 +5288,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupsResponse'
         "400":
           description: Bad Request
           schema:
@@ -4353,7 +5327,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupResponse'
         "400":
           description: Bad Request
           schema:
@@ -4390,7 +5364,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerTopupResponse'
         "400":
           description: Bad Request
           schema:
@@ -4470,7 +5444,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/main.envelope'
+            $ref: '#/definitions/main.swaggerUserResponse'
         "401":
           description: Unauthorized
           schema:

@@ -27,6 +27,7 @@ type UserModeler interface {
 	AddBalance(id int64, amount int64) error
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type TokenModeler interface {

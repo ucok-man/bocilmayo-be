@@ -16,7 +16,7 @@ import (
 // @Description List product providers with filter and pagination
 // @Tags        Product Providers
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerProductProvidersResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -90,7 +90,7 @@ func (app *application) commonGetManyProductProvidersHandler(ctx *echo.Context) 
 // @Tags        Product Providers
 // @Produce     json
 // @Param       id path int true "Product Provider ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerProductProviderResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

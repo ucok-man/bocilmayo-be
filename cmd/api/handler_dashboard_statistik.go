@@ -13,7 +13,6 @@ import (
 type dashboardStatistikQueryDTO struct {
 	From            string `query:"from"`
 	To              string `query:"to"`
-	UserID          *int64 `query:"user_id" validate:"omitempty,gt=0"`
 	IsActive        *bool  `query:"is_active"`
 	PaymentProvider string `query:"payment_provider" validate:"omitempty,oneof=manual duitku other"`
 	OrderProvider   string `query:"order_provider" validate:"omitempty,max=255"`
@@ -27,7 +26,7 @@ type dashboardStatistikQueryDTO struct {
 // @Tags        Dashboard
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerDashboardStatisticsResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -68,12 +67,6 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 	}
 	roles = filterRolesByDate(roles, startTime, endTime)
 
-	permissions, err := app.models.Permissions.GetMany(data.QueryOptions{Filters: []data.Filter{boolFilter("is_active", input.IsActive)}, BypassPagination: true})
-	if err != nil {
-		return app.ErrInternalServer(err, "[dashboardGetStatistikHandler] failed to get permissions", ctx.Request())
-	}
-	permissions = filterPermissionsByDate(permissions, startTime, endTime)
-
 	gameCategories, err := app.models.GameCategories.GetMany(data.QueryOptions{Filters: []data.Filter{boolFilter("is_active", input.IsActive)}, BypassPagination: true})
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardGetStatistikHandler] failed to get game categories", ctx.Request())
@@ -92,11 +85,10 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 	}
 	games = filterGamesByDate(games, startTime, endTime)
 
-	productCategories, metadata, err := app.models.ProductCategories.GetMany(data.QueryOptions{Filters: []data.Filter{boolFilter("is_active", input.IsActive)}, BypassPagination: true})
+	productCategories, _, err := app.models.ProductCategories.GetMany(data.QueryOptions{Filters: []data.Filter{boolFilter("is_active", input.IsActive)}, BypassPagination: true})
 	if err != nil {
 		return app.ErrInternalServer(err, "[dashboardGetStatistikHandler] failed to get product categories", ctx.Request())
 	}
-	_ = metadata
 	productCategories = filterProductCategoriesByDate(productCategories, startTime, endTime)
 
 	productProviders, _, err := app.models.ProductProviders.GetMany(data.QueryOptions{Filters: []data.Filter{boolFilter("is_active", input.IsActive)}, BypassPagination: true})
@@ -128,9 +120,6 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 	paymentMethods = filterPaymentMethodsByDate(paymentMethods, startTime, endTime)
 
 	orderFilters := []data.Filter{boolFilter("is_active", input.IsActive)}
-	if input.UserID != nil {
-		orderFilters = append(orderFilters, data.Filter{Field: "user_id", Operator: "=", Value: *input.UserID})
-	}
 	if input.OrderStatus != "" {
 		orderFilters = append(orderFilters, data.Filter{Field: "status", Operator: "=", Value: data.OrderStatus(input.OrderStatus)})
 	}
@@ -144,9 +133,6 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 	orders = filterOrdersByDateAndPaymentProvider(orders, startTime, endTime, input.PaymentProvider)
 
 	topupFilters := []data.Filter{boolFilter("is_active", input.IsActive)}
-	if input.UserID != nil {
-		topupFilters = append(topupFilters, data.Filter{Field: "user_id", Operator: "=", Value: *input.UserID})
-	}
 	if input.TopupStatus != "" {
 		topupFilters = append(topupFilters, data.Filter{Field: "status", Operator: "=", Value: data.TopupStatus(input.TopupStatus)})
 	}
@@ -163,7 +149,6 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 		"filters": envelope{
 			"from":             startTime,
 			"to":               endTime,
-			"user_id":          input.UserID,
 			"is_active":        input.IsActive,
 			"payment_provider": input.PaymentProvider,
 			"order_provider":   input.OrderProvider,
@@ -175,45 +160,52 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 				"total":    len(users),
 				"active":   countItems(users, func(u *data.User) bool { return u.IsActive }),
 				"verified": countItems(users, func(u *data.User) bool { return u.Verified }),
+				"inactive": countItems(users, func(u *data.User) bool { return !u.IsActive }),
 			},
 			"roles": envelope{
-				"total":  len(roles),
-				"active": countItems(roles, func(r *data.Role) bool { return r.IsActive }),
-			},
-			"permissions": envelope{
-				"total": len(permissions),
+				"total":    len(roles),
+				"active":   countItems(roles, func(r *data.Role) bool { return r.IsActive }),
+				"inactive": countItems(roles, func(r *data.Role) bool { return !r.IsActive }),
 			},
 			"games": envelope{
-				"total":  len(games),
-				"active": countItems(games, func(g *data.Game) bool { return g.IsActive }),
+				"total":    len(games),
+				"active":   countItems(games, func(g *data.Game) bool { return g.IsActive }),
+				"inactive": countItems(games, func(g *data.Game) bool { return !g.IsActive }),
 			},
 			"game_categories": envelope{
-				"total":  len(gameCategories),
-				"active": countItems(gameCategories, func(gc *data.GameCategory) bool { return gc.IsActive }),
+				"total":    len(gameCategories),
+				"active":   countItems(gameCategories, func(gc *data.GameCategory) bool { return gc.IsActive }),
+				"inactive": countItems(gameCategories, func(gc *data.GameCategory) bool { return !gc.IsActive }),
 			},
 			"game_genres": envelope{
-				"total":  len(gameGenres),
-				"active": countItems(gameGenres, func(gg *data.GameGenre) bool { return gg.IsActive }),
+				"total":    len(gameGenres),
+				"active":   countItems(gameGenres, func(gg *data.GameGenre) bool { return gg.IsActive }),
+				"inactive": countItems(gameGenres, func(gg *data.GameGenre) bool { return !gg.IsActive }),
 			},
 			"product_categories": envelope{
-				"total":  len(productCategories),
-				"active": countItems(productCategories, func(pc *data.ProductCategory) bool { return pc.IsActive }),
+				"total":    len(productCategories),
+				"active":   countItems(productCategories, func(pc *data.ProductCategory) bool { return pc.IsActive }),
+				"inactive": countItems(productCategories, func(pc *data.ProductCategory) bool { return !pc.IsActive }),
 			},
 			"product_providers": envelope{
-				"total":  len(productProviders),
-				"active": countItems(productProviders, func(pp *data.ProductProvider) bool { return pp.IsActive }),
+				"total":    len(productProviders),
+				"active":   countItems(productProviders, func(pp *data.ProductProvider) bool { return pp.IsActive }),
+				"inactive": countItems(productProviders, func(pp *data.ProductProvider) bool { return !pp.IsActive }),
 			},
 			"products": envelope{
-				"total":  len(products),
-				"active": countItems(products, func(p *data.Product) bool { return p.IsActive }),
+				"total":    len(products),
+				"active":   countItems(products, func(p *data.Product) bool { return p.IsActive }),
+				"inactive": countItems(products, func(p *data.Product) bool { return !p.IsActive }),
 			},
 			"payment_method_categories": envelope{
-				"total":  len(paymentMethodCategories),
-				"active": countItems(paymentMethodCategories, func(pmc *data.PaymentMethodCategory) bool { return pmc.IsActive }),
+				"total":    len(paymentMethodCategories),
+				"active":   countItems(paymentMethodCategories, func(pmc *data.PaymentMethodCategory) bool { return pmc.IsActive }),
+				"inactive": countItems(paymentMethodCategories, func(pmc *data.PaymentMethodCategory) bool { return !pmc.IsActive }),
 			},
 			"payment_methods": envelope{
-				"total":  len(paymentMethods),
-				"active": countItems(paymentMethods, func(pm *data.PaymentMethod) bool { return pm.IsActive }),
+				"total":    len(paymentMethods),
+				"active":   countItems(paymentMethods, func(pm *data.PaymentMethod) bool { return pm.IsActive }),
+				"inactive": countItems(paymentMethods, func(pm *data.PaymentMethod) bool { return !pm.IsActive }),
 				"provider": envelope{
 					"manual": countItems(paymentMethods, func(pm *data.PaymentMethod) bool { return pm.Provider == data.PaymentMethodProviderManual }),
 					"duitku": countItems(paymentMethods, func(pm *data.PaymentMethod) bool { return pm.Provider == data.PaymentMethodProviderDuitku }),
@@ -223,6 +215,7 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 			"orders": envelope{
 				"total":        len(orders),
 				"active":       countItems(orders, func(o *data.Order) bool { return o.IsActive }),
+				"inactive":     countItems(orders, func(o *data.Order) bool { return !o.IsActive }),
 				"pending":      countItems(orders, func(o *data.Order) bool { return o.Status == data.OrderStatusPending }),
 				"processing":   countItems(orders, func(o *data.Order) bool { return o.Status == data.OrderStatusProcessing }),
 				"success":      countItems(orders, func(o *data.Order) bool { return o.Status == data.OrderStatusSuccess }),
@@ -245,6 +238,7 @@ func (app *application) dashboardGetStatistikHandler(ctx *echo.Context) error {
 			"topups": envelope{
 				"total":        len(topups),
 				"active":       countItems(topups, func(t *data.Topup) bool { return t.IsActive }),
+				"inactive":     countItems(topups, func(t *data.Topup) bool { return !t.IsActive }),
 				"pending":      countItems(topups, func(t *data.Topup) bool { return t.Status == data.TopupStatusPending }),
 				"success":      countItems(topups, func(t *data.Topup) bool { return t.Status == data.TopupStatusSuccess }),
 				"cancelled":    countItems(topups, func(t *data.Topup) bool { return t.Status == data.TopupStatusCancelled }),

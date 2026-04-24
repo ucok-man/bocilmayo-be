@@ -17,7 +17,7 @@ import (
 // @Tags        Permissions
 // @Produce     json
 // @Security    BearerAuth
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPermissionsResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -82,7 +82,7 @@ func (app *application) dashboardGetManyPermissionsHandler(ctx *echo.Context) er
 // @Produce     json
 // @Security    BearerAuth
 // @Param       id path int true "Permission ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPermissionResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

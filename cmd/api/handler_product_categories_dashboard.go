@@ -18,7 +18,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreateProductCategoryDTO true "Create product category payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerProductCategoryResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope

@@ -14,6 +14,8 @@ type DashboardPatchUserDTO struct {
 	CountryCode *string   `json:"country_code" validate:"omitempty,number,min=1,max=3"`
 	Password    *string   `json:"password" validate:"omitempty,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
 	Roles       *[]string `json:"roles" validate:"omitempty,dive,required,min=1,max=50"`
+	Verified    *bool     `json:"verified"`
+	Balance     *int64    `json:"balance" validate:"omitempty,min=0"`
 }
 
 type DashboardCreateUserDTO struct {

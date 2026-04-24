@@ -19,7 +19,7 @@ import (
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreatePaymentMethodDTO true "Create payment method payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerPaymentMethodResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -198,7 +198,7 @@ func (app *application) dashboardDeletePaymentMethodHandler(ctx *echo.Context) e
 // @Produce     json
 // @Security    BearerAuth
 // @Param       body body dto.DashboardCreatePaymentMethodCategoryDTO true "Create payment method category payload"
-// @Success     201 {object} envelope
+// @Success     201 {object} swaggerPaymentMethodCategoryResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
@@ -236,7 +236,7 @@ func (app *application) dashboardCreatePaymentMethodCategoryHandler(ctx *echo.Co
 // @Security    BearerAuth
 // @Param       id path int true "Payment Method Category ID"
 // @Param       body body dto.DashboardPatchPaymentMethodCategoryDTO true "Patch payment method category payload"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPaymentMethodCategoryResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope

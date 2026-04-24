@@ -16,7 +16,7 @@ import (
 // @Description List payment methods with filter and pagination
 // @Tags        Payment Methods
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPaymentMethodsResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -101,7 +101,7 @@ func (app *application) commonGetManyPaymentMethodsHandler(ctx *echo.Context) er
 // @Tags        Payment Methods
 // @Produce     json
 // @Param       id path int true "Payment Method ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPaymentMethodResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -141,7 +141,7 @@ func (app *application) commonGetOnePaymentMethodHandler(ctx *echo.Context) erro
 // @Description List payment method categories with filter and pagination
 // @Tags        Payment Method Categories
 // @Produce     json
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPaymentMethodCategoriesResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
@@ -211,7 +211,7 @@ func (app *application) commonGetManyPaymentMethodCategoriesHandler(ctx *echo.Co
 // @Tags        Payment Method Categories
 // @Produce     json
 // @Param       id path int true "Payment Method Category ID"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerPaymentMethodCategoryResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope

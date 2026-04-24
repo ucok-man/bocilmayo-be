@@ -134,7 +134,9 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.GET("/users/:id", app.commonGetOneUserHandler)
 	dashboardPrivate.POST("/users", app.dashboardCreateUserHandler)
 	dashboardPrivate.PATCH("/users/:id", app.dashboardPatchUserHandler)
+	dashboardPrivate.PATCH("/users/:id/restore", app.dashboardRestoreUserHandler)
 	dashboardPrivate.DELETE("/users/:id", app.dashboardDeleteUserHandler)
+	dashboardPrivate.GET("/users/me", app.frontGetOneOwnProfileHandler)
 
 	// Games routes
 	dashboardPrivate.GET("/games", app.commonGetManyGamesHandler)

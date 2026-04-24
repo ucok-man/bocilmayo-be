@@ -19,7 +19,7 @@ import (
 // @Accept      json
 // @Produce     json
 // @Param       invoice path string true "Order invoice"
-// @Success     200 {object} envelope
+// @Success     200 {object} swaggerDigiflazzCallbackResponse
 // @Failure 400 {object} swagger400ErrorEnvelope
 // @Failure 403 {object} swagger403ErrorEnvelope
 // @Failure 404 {object} swagger404ErrorEnvelope
