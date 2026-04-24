@@ -310,6 +310,53 @@ func (app *application) dashboardDeleteRoleHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "Role removed successfully"})
 }
 
+// dashboardRestoreRoleHandler godoc
+// @Summary     Restore role
+// @Description Restore inactive role by ID
+// @Tags        Roles
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Role ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/roles/{id}/restore [patch]
+func (app *application) dashboardRestoreRoleHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid role id")
+	}
+
+	role, err := app.models.Roles.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreRoleHandler] failed to get role", ctx.Request())
+		}
+	}
+
+	if role.IsActive {
+		return app.ErrFailedValidation(envelope{"role": "role is already active"})
+	}
+
+	err = app.models.Roles.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"role": "role is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreRoleHandler] failed to restore role", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Role restored successfully"})
+}
+
 func (app *application) resolveRolePermissions(requestedCodes []string, allPermissions []*data.Permission) ([]*data.Permission, error) {
 	if len(requestedCodes) == 0 {
 		return allPermissions, nil

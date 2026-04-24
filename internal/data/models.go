@@ -56,6 +56,7 @@ type RoleModeler interface {
 	GetOneByName(name RoleType) (*Role, error)
 	UpdateOne(role *Role) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 	AssignOneForUser(userId int64, roleID int64) error
 	ReplaceManyForUser(userID int64, roleIDs []int64) error
 }

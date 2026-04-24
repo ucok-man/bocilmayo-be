@@ -48,6 +48,10 @@ func (app *application) dashboardCreateUserHandler(ctx *echo.Context) error {
 		Verified:    input.Verified != nil && *input.Verified,
 	}
 
+	if input.Balance != nil {
+		user.Balance = *input.Balance
+	}
+
 	if err := user.SetPassword(input.Password); err != nil {
 		return app.ErrInternalServer(err, "[dashboardCreateUserHandler] failed to hash password", ctx.Request())
 	}

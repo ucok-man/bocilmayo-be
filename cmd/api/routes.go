@@ -123,6 +123,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.GET("/roles/:id", app.dashboardGetOneRoleHandler)
 	dashboardPrivate.POST("/roles", app.dashboardCreateRoleHandler)
 	dashboardPrivate.PATCH("/roles/:id", app.dashboardPatchRoleHandler)
+	dashboardPrivate.PATCH("/roles/:id/restore", app.dashboardRestoreRoleHandler)
 	dashboardPrivate.DELETE("/roles/:id", app.dashboardDeleteRoleHandler)
 
 	// Permissions routes

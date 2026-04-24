@@ -25,6 +25,7 @@ type DashboardCreateUserDTO struct {
 	CountryCode string   `json:"country_code" validate:"required,number,min=1,max=3"`
 	Password    string   `json:"password" validate:"required,min=8,max=72,containsany=!@#$%^&*()_+-=[]{}.<>?/,containsany=0123456789,containsany=ABCDEFGHIJKLMNOPQRSTUVWXYZ"`
 	Verified    *bool    `json:"verified"`
+	Balance     *int64   `json:"balance" validate:"omitempty,min=0"`
 	Roles       []string `json:"roles" validate:"required,dive,required,min=1,max=50"`
 }
 
