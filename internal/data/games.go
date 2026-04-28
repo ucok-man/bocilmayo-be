@@ -14,25 +14,53 @@ import (
 type TargetFieldType string
 
 const (
-	TargetFieldTypeString TargetFieldType = "input"
-	TargetFieldTypeNumber TargetFieldType = "select"
+	TargetFieldTypeInput  TargetFieldType = "input"
+	TargetFieldTypeSelect TargetFieldType = "select"
 )
 
-type TargetFieldValidation string
+type TargetFieldValidationKey string
+type TargetFieldValidationFn func(value string, label string) (bool, error)
+
+var TargetFieldValidations = map[TargetFieldValidationKey]TargetFieldValidationFn{
+	TargetFieldValidationNumberOnly: func(value string, label string) (bool, error) {
+		for _, r := range value {
+			if r < '0' || r > '9' {
+				return false, fmt.Errorf("%s harus berupa angka", label)
+			}
+		}
+		return true, nil
+	},
+	TargetFieldValidationTextOnly: func(value string, label string) (bool, error) {
+		for _, r := range value {
+			if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && r != ' ' {
+				return false, fmt.Errorf("%s memiliki format teks yang tidak valid", label)
+			}
+		}
+		return true, nil
+	},
+	TargetFieldValidationAlphanumeric: func(value string, label string) (bool, error) {
+		for _, r := range value {
+			if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != ' ' {
+				return false, fmt.Errorf("%s memiliki format alfanumerik yang tidak valid", label)
+			}
+		}
+		return true, nil
+	},
+}
 
 const (
-	TargetFieldValidationNumberOnly   TargetFieldValidation = "number_only"
-	TargetFieldValidationTextOnly     TargetFieldValidation = "text_only"
-	TargetFieldValidationAlphanumeric TargetFieldValidation = "alphanumeric"
+	TargetFieldValidationNumberOnly   TargetFieldValidationKey = "number_only"
+	TargetFieldValidationTextOnly     TargetFieldValidationKey = "text_only"
+	TargetFieldValidationAlphanumeric TargetFieldValidationKey = "alphanumeric"
 )
 
 type TargetField struct {
-	ID            string                `json:"id"` // This is unique uuid v4, genrated from our systems.
-	Type          TargetFieldType       `json:"type"`
-	Label         string                `json:"label"`
-	Instruction   string                `json:"instruction"`
-	Sparator      string                `json:"separator,omitempty"`
-	Validation    TargetFieldValidation `json:"validations"` // diisi hanya jika type adalah input
+	ID            string                     `json:"id"` // This is unique uuid v4, genrated from our systems.
+	Type          TargetFieldType            `json:"type"`
+	Label         string                     `json:"label"`
+	Instruction   string                     `json:"instruction"`
+	Sparator      string                     `json:"separator,omitempty"`
+	Validations   []TargetFieldValidationKey `json:"validations"`
 	SelectOptions []struct {
 		Value string `json:"value"`
 		Label string `json:"label"`

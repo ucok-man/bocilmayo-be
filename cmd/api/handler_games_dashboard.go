@@ -323,19 +323,22 @@ func (app *application) validateDashboardTargetFields(targetFields []dto.TargetF
 		}
 
 		switch data.TargetFieldType(tf.Type) {
-		case data.TargetFieldTypeString:
-			if tf.Validation == "" {
+		case data.TargetFieldTypeInput:
+			if len(tf.Validations) == 0 {
 				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations is required for input type", fieldPrefix)})
 			}
 			if len(tf.SelectOptions) > 0 {
 				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.select_options must be empty for input type", fieldPrefix)})
 			}
-		case data.TargetFieldTypeNumber:
+		case data.TargetFieldTypeSelect:
 			if len(tf.SelectOptions) == 0 {
 				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.select_options is required for select type", fieldPrefix)})
 			}
-			if tf.Validation != "" {
-				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations must be empty for select type", fieldPrefix)})
+		}
+
+		for _, validation := range tf.Validations {
+			if _, ok := data.TargetFieldValidations[data.TargetFieldValidationKey(validation)]; !ok {
+				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations contains an invalid validation key", fieldPrefix)})
 			}
 		}
 	}
@@ -358,8 +361,14 @@ func (app *application) buildDataTargetFields(inputTargetFields []dto.TargetFiel
 			Label:       tf.Label,
 			Instruction: tf.Instruction,
 			Sparator:    tf.Sparator,
-			Validation:  data.TargetFieldValidation(tf.Validation),
 			UserValue:   tf.UserValue,
+		}
+
+		if len(tf.Validations) > 0 {
+			field.Validations = make([]data.TargetFieldValidationKey, 0, len(tf.Validations))
+			for _, validation := range tf.Validations {
+				field.Validations = append(field.Validations, data.TargetFieldValidationKey(validation))
+			}
 		}
 
 		for _, opt := range tf.SelectOptions {
