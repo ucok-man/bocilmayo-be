@@ -31,8 +31,10 @@ type CommonGetAllOrdersQueryDTO struct {
 
 	IsActive *bool  `query:"is_active"`
 	Status   string `query:"status" validate:"omitempty,oneof=pending processing success failed cancelled"`
-	Provider string `query:"provider" validate:"omitempty,oneof=digiflazz manual"`
-	UserID   *int64 `query:"user_id" validate:"omitempty,gt=0"`
+
+	OrderProvider   string `query:"order_provider" validate:"omitempty,oneof=digiflazz manual"`
+	PaymentProvider string `query:"payment_provider" validate:"omitempty,oneof=duitku manual other"`
+	UserID          *int64 `query:"user_id" validate:"omitempty,gt=0"`
 }
 
 type FrontGetAllOwnOrdersQueryDTO struct {

@@ -122,11 +122,18 @@ func (app *application) dashboardGetAllOrdersHandler(ctx *echo.Context) error {
 			Value:    data.OrderStatus(input.Status),
 		})
 	}
-	if input.Provider != "" {
+	if input.OrderProvider != "" {
 		filters = append(filters, data.Filter{
-			Field:    "provider",
+			Field:    "order_provider",
 			Operator: "=",
-			Value:    input.Provider,
+			Value:    strings.ToLower(input.OrderProvider),
+		})
+	}
+	if input.PaymentProvider != "" {
+		filters = append(filters, data.Filter{
+			Field:    "payment_provider",
+			Operator: "=",
+			Value:    strings.ToLower(input.PaymentProvider),
 		})
 	}
 
@@ -254,4 +261,50 @@ func (app *application) dashboardDeleteOrderHandler(ctx *echo.Context) error {
 	}
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Order removed successfully"})
+}
+
+// dashboardRestoreOrderHandler godoc
+// @Summary     Restore order
+// @Description Restore inactive order by ID from dashboard
+// @Tags        Orders
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Order ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/orders/{id}/restore [patch]
+func (app *application) dashboardRestoreOrderHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid order id")
+	}
+
+	order, err := app.models.Orders.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreOrderHandler] failed to get order", ctx.Request())
+		}
+	}
+
+	if order.IsActive {
+		return app.ErrFailedValidation(envelope{"order": "order is already active"})
+	}
+
+	if err := app.models.Orders.RestoreOneSoft(id); err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"order": "order is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreOrderHandler] failed to restore order", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Order restored successfully"})
 }

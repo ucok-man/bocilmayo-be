@@ -194,6 +194,13 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.PATCH("/payment-method-categories/:id", app.dashboardPatchPaymentMethodCategoryHandler)
 	dashboardPrivate.DELETE("/payment-method-categories/:id", app.dashboardDeletePaymentMethodCategoryHandler)
 
+	// Banners routes
+	dashboardPrivate.GET("/banners", app.commonGetManyBannersHandler)
+	dashboardPrivate.GET("/banners/:id", app.commonGetOneBannerHandler)
+	dashboardPrivate.POST("/banners", app.dashboardCreateBannerHandler)
+	dashboardPrivate.PATCH("/banners/:id", app.dashboardPatchBannerHandler)
+	dashboardPrivate.DELETE("/banners/:id", app.dashboardDeleteBannerHandler)
+
 	// Topups routes
 	dashboardPrivate.GET("/topups", app.dashboardGetAllTopupsHandler)
 	dashboardPrivate.GET("/topups/:id", app.dashboardGetOneIdTopupHandler)
@@ -204,6 +211,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.GET("/orders", app.dashboardGetAllOrdersHandler)
 	dashboardPrivate.GET("/orders/:id", app.dashboardGetOneIdOrderHandler)
 	dashboardPrivate.PATCH("/orders/:id", app.dashboardPatchOrderHandler)
+	dashboardPrivate.PATCH("/orders/:id/restore", app.dashboardRestoreOrderHandler)
 	dashboardPrivate.DELETE("/orders/:id", app.dashboardDeleteOrderHandler)
 
 	return ec

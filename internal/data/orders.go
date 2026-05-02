@@ -359,9 +359,15 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 			}
 		}
 
-		if filter.Field == "provider" && filter.Operator == "=" {
+		if filter.Field == "order_provider" && filter.Operator == "=" {
 			if value, ok := filter.Value.(string); ok {
-				where.AddClause(fmt.Sprintf("op.name = $%d", where.NextArgPos()), value)
+				where.AddClause(fmt.Sprintf("lower(op.name) = $%d", where.NextArgPos()), value)
+			}
+		}
+
+		if filter.Field == "payment_provider" && filter.Operator == "=" {
+			if value, ok := filter.Value.(string); ok {
+				where.AddClause(fmt.Sprintf("lower(opm.provider) = $%d", where.NextArgPos()), value)
 			}
 		}
 	}
@@ -374,6 +380,7 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 		select count(*)
 		from orders o
 		join order_accounts oa on oa.id = o.order_account_id
+		join order_payment_methods opm on opm.id = o.order_payment_method_id
 		join order_providers op on op.id = o.order_provider_id
 		where %s`, whereClause)
 
@@ -799,6 +806,32 @@ func (m OrderModel) DeleteOneSoft(id int64) error {
 	defer cancel()
 
 	query := `update orders set is_active = false, updated_at = now(), version = version + 1 where id = $1 and is_active = true`
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}
+
+func (m OrderModel) RestoreOneSoft(id int64) error {
+	if id < 1 {
+		return fmt.Errorf("id is required")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	query := `update orders set is_active = true, updated_at = now(), version = version + 1 where id = $1 and is_active = false`
 	result, err := m.db.ExecContext(ctx, query, id)
 	if err != nil {
 		return err

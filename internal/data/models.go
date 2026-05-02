@@ -137,6 +137,14 @@ type PaymentMethodModeler interface {
 	DeleteOneSoft(id int64) error
 }
 
+type BannerModeler interface {
+	InsertOne(banner *Banner) error
+	GetOneByID(id int64) (*Banner, error)
+	GetMany(params QueryOptions) ([]*Banner, Metadata, error)
+	UpdateOne(banner *Banner) error
+	DeleteOneSoft(id int64) error
+}
+
 type OrderModeler interface {
 	InsertOne(order *Order) error
 	GetOneByInvoice(invoice string) (*Order, error)
@@ -146,6 +154,7 @@ type OrderModeler interface {
 	GetOneByID(id int64) (*Order, error)
 	GetOneOwnByID(id int64, userID int64) (*Order, error)
 	AppendLog(orderID int64, log string) error
+	RestoreOneSoft(id int64) error
 }
 
 type TopupModeler interface {
@@ -172,6 +181,7 @@ type Models struct {
 	ProductProviders        ProductProviderModeler
 	PaymentMethodCategories PaymentMethodCategoryModeler
 	PaymentMethods          PaymentMethodModeler
+	Banners                 BannerModeler
 	Orders                  OrderModeler
 	Topups                  TopupModeler
 }
@@ -190,6 +200,7 @@ func NewModels(db *sql.DB) *Models {
 	m.ProductProviders = ProductProviderModel{db: db, models: m}
 	m.PaymentMethodCategories = PaymentMethodCategoryModel{db: db, models: m}
 	m.PaymentMethods = PaymentMethodModel{db: db, models: m}
+	m.Banners = BannerModel{db: db, models: m}
 	m.Orders = OrderModel{db: db, models: m}
 	m.Topups = TopupModel{db: db, models: m}
 	return m

@@ -229,6 +229,15 @@ type swaggerPaymentMethodsResponse struct {
 	Metadata       data.Metadata         `json:"metadata"`
 }
 
+type swaggerBannerResponse struct {
+	Banner *data.Banner `json:"banner"`
+}
+
+type swaggerBannersResponse struct {
+	Banners  []*data.Banner `json:"banners"`
+	Metadata data.Metadata  `json:"metadata"`
+}
+
 type swaggerOrderProvider struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
