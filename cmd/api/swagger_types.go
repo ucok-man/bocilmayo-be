@@ -238,6 +238,10 @@ type swaggerBannersResponse struct {
 	Metadata data.Metadata  `json:"metadata"`
 }
 
+type swaggerLegalDocumentResponse struct {
+	Document *data.LegalDocument `json:"document"`
+}
+
 type swaggerOrderProvider struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`

@@ -197,6 +197,11 @@ type FAQCategoryModeler interface {
 	RestoreOneSoft(id int64) error
 }
 
+type LegalDocumentModeler interface {
+	GetOneBySlug(slug string) (*LegalDocument, error)
+	UpsertOne(document *LegalDocument) error
+}
+
 type Models struct {
 	Users                   UserModeler
 	Tokens                  TokenModeler
@@ -215,6 +220,7 @@ type Models struct {
 	Topups                  TopupModeler
 	FAQs                    FAQModeler
 	FAQCategories           FAQCategoryModeler
+	LegalDocuments          LegalDocumentModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -236,5 +242,6 @@ func NewModels(db *sql.DB) *Models {
 	m.Topups = TopupModel{db: db, models: m}
 	m.FAQs = FAQModel{db: db, models: m}
 	m.FAQCategories = FAQCategoryModel{db: db, models: m}
+	m.LegalDocuments = LegalDocumentModel{db: db, models: m}
 	return m
 }

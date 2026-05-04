@@ -224,6 +224,10 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.PATCH("/faq-categories/:id/restore", app.dashboardRestoreFaqCategoryHandler)
 	dashboardPrivate.DELETE("/faq-categories/:id", app.dashboardDeleteFaqCategoryHandler)
 
+	// Legal document routes
+	dashboardPrivate.GET("/policies/:slug", app.commonGetLegalDocumentHandler)
+	dashboardPrivate.PATCH("/policies/:slug", app.dashboardUpsertLegalDocumentHandler)
+
 	// Topups routes
 	dashboardPrivate.GET("/topups", app.dashboardGetAllTopupsHandler)
 	dashboardPrivate.GET("/topups/:id", app.dashboardGetOneIdTopupHandler)
@@ -243,6 +247,9 @@ func (app *application) routes() http.Handler {
 	frontPublic.GET("/faqs/:id", app.commonGetOneFaqHandler)
 	frontPublic.GET("/faq-categories", app.commonGetManyFaqCategoriesHandler)
 	frontPublic.GET("/faq-categories/:id", app.commonGetOneFaqCategoryHandler)
+
+	// Legal document routes
+	frontPublic.GET("/policies/:slug", app.commonGetLegalDocumentHandler)
 
 	return ec
 }
