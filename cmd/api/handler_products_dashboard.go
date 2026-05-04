@@ -210,3 +210,50 @@ func (app *application) dashboardDeleteProductHandler(ctx *echo.Context) error {
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Product removed successfully"})
 }
+
+// dashboardRestoreProductHandler godoc
+// @Summary     Restore product
+// @Description Restore inactive product by ID
+// @Tags        Products
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Product ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/products/{id}/restore [patch]
+func (app *application) dashboardRestoreProductHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid product id")
+	}
+
+	product, err := app.models.Products.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductHandler] failed to get product", ctx.Request())
+		}
+	}
+
+	if product.IsActive {
+		return app.ErrFailedValidation(envelope{"product": "product is already active"})
+	}
+
+	err = app.models.Products.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"product": "product is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductHandler] failed to restore product", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Product restored successfully"})
+}

@@ -310,3 +310,28 @@ func (m PaymentMethodModel) DeleteOneSoft(id int64) error {
 
 	return nil
 }
+
+func (m PaymentMethodModel) RestoreOneSoft(id int64) error {
+	query := `update payment_methods
+	set is_active = true, updated_at = now(), version = version + 1
+	where id = $1 and is_active = false`
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	result, err := m.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrRecordNotFound
+	}
+
+	return nil
+}

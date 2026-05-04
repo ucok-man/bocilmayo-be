@@ -144,6 +144,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/games", app.dashboardCreateGameHandler)
 	dashboardPrivate.PATCH("/games/:id", app.dashboardPatchGameHandler)
 	dashboardPrivate.DELETE("/games/:id", app.dashboardDeleteGameHandler)
+	dashboardPrivate.PATCH("/games/:id/restore", app.dashboardRestoreGameHandler)
 
 	// Game Categories routes
 	dashboardPrivate.GET("/game-categories", app.commonGetManyGameCategoriesHandler)
@@ -151,6 +152,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/game-categories", app.dashboardCreateGameCategoryHandler)
 	dashboardPrivate.PATCH("/game-categories/:id", app.dashboardPatchGameCategoryHandler)
 	dashboardPrivate.DELETE("/game-categories/:id", app.dashboardDeleteGameCategoryHandler)
+	dashboardPrivate.PATCH("/game-categories/:id/restore", app.dashboardRestoreGameCategoryHandler)
 
 	// Game Genres routes
 	dashboardPrivate.GET("/game-genres", app.commonGetManyGameGenresHandler)
@@ -158,6 +160,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/game-genres", app.dashboardCreateGameGenreHandler)
 	dashboardPrivate.PATCH("/game-genres/:id", app.dashboardPatchGameGenreHandler)
 	dashboardPrivate.DELETE("/game-genres/:id", app.dashboardDeleteGameGenreHandler)
+	dashboardPrivate.PATCH("/game-genres/:id/restore", app.dashboardRestoreGameGenreHandler)
 
 	// Product Categories routes
 	dashboardPrivate.GET("/product-categories", app.commonGetManyProductCategoriesHandler)
@@ -165,6 +168,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/product-categories", app.dashboardCreateProductCategoryHandler)
 	dashboardPrivate.PATCH("/product-categories/:id", app.dashboardPatchProductCategoryHandler)
 	dashboardPrivate.DELETE("/product-categories/:id", app.dashboardDeleteProductCategoryHandler)
+	dashboardPrivate.PATCH("/product-categories/:id/restore", app.dashboardRestoreProductCategoryHandler)
 
 	// Product Providers routes
 	dashboardPrivate.GET("/product-providers", app.commonGetManyProductProvidersHandler)
@@ -172,6 +176,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/product-providers", app.dashboardCreateProductProviderHandler)
 	dashboardPrivate.PATCH("/product-providers/:id", app.dashboardPatchProductProviderHandler)
 	dashboardPrivate.DELETE("/product-providers/:id", app.dashboardDeleteProductProviderHandler)
+	dashboardPrivate.PATCH("/product-providers/:id/restore", app.dashboardRestoreProductProviderHandler)
 
 	// Products routes
 	dashboardPrivate.GET("/products", app.commonGetManyProductsHandler)
@@ -179,6 +184,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/products", app.dashboardCreateProductHandler)
 	dashboardPrivate.PATCH("/products/:id", app.dashboardPatchProductHandler)
 	dashboardPrivate.DELETE("/products/:id", app.dashboardDeleteProductHandler)
+	dashboardPrivate.PATCH("/products/:id/restore", app.dashboardRestoreProductHandler)
 
 	// Payment Methods routes
 	dashboardPrivate.GET("/payment-methods", app.commonGetManyPaymentMethodsHandler)
@@ -186,6 +192,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/payment-methods", app.dashboardCreatePaymentMethodHandler)
 	dashboardPrivate.PATCH("/payment-methods/:id", app.dashboardPatchPaymentMethodHandler)
 	dashboardPrivate.DELETE("/payment-methods/:id", app.dashboardDeletePaymentMethodHandler)
+	dashboardPrivate.PATCH("/payment-methods/:id/restore", app.dashboardRestorePaymentMethodHandler)
 
 	// Payment Method Categories routes
 	dashboardPrivate.GET("/payment-method-categories", app.commonGetManyPaymentMethodCategoriesHandler)
@@ -193,6 +200,7 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/payment-method-categories", app.dashboardCreatePaymentMethodCategoryHandler)
 	dashboardPrivate.PATCH("/payment-method-categories/:id", app.dashboardPatchPaymentMethodCategoryHandler)
 	dashboardPrivate.DELETE("/payment-method-categories/:id", app.dashboardDeletePaymentMethodCategoryHandler)
+	dashboardPrivate.PATCH("/payment-method-categories/:id/restore", app.dashboardRestorePaymentMethodCategoryHandler)
 
 	// Banners routes
 	dashboardPrivate.GET("/banners", app.commonGetManyBannersHandler)
@@ -200,11 +208,27 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.POST("/banners", app.dashboardCreateBannerHandler)
 	dashboardPrivate.PATCH("/banners/:id", app.dashboardPatchBannerHandler)
 	dashboardPrivate.DELETE("/banners/:id", app.dashboardDeleteBannerHandler)
+	dashboardPrivate.PATCH("/banners/:id/restore", app.dashboardRestoreBannerHandler)
+
+	// FAQs routes
+	dashboardPrivate.GET("/faqs", app.commonGetManyFaqsHandler)
+	dashboardPrivate.GET("/faqs/:id", app.commonGetOneFaqHandler)
+	dashboardPrivate.POST("/faqs", app.dashboardCreateFaqHandler)
+	dashboardPrivate.PATCH("/faqs/:id", app.dashboardPatchFaqHandler)
+	dashboardPrivate.PATCH("/faqs/:id/restore", app.dashboardRestoreFaqHandler)
+	dashboardPrivate.DELETE("/faqs/:id", app.dashboardDeleteFaqHandler)
+	dashboardPrivate.GET("/faq-categories", app.commonGetManyFaqCategoriesHandler)
+	dashboardPrivate.GET("/faq-categories/:id", app.commonGetOneFaqCategoryHandler)
+	dashboardPrivate.POST("/faq-categories", app.dashboardCreateFaqCategoryHandler)
+	dashboardPrivate.PATCH("/faq-categories/:id", app.dashboardPatchFaqCategoryHandler)
+	dashboardPrivate.PATCH("/faq-categories/:id/restore", app.dashboardRestoreFaqCategoryHandler)
+	dashboardPrivate.DELETE("/faq-categories/:id", app.dashboardDeleteFaqCategoryHandler)
 
 	// Topups routes
 	dashboardPrivate.GET("/topups", app.dashboardGetAllTopupsHandler)
 	dashboardPrivate.GET("/topups/:id", app.dashboardGetOneIdTopupHandler)
 	dashboardPrivate.PATCH("/topups/:id", app.dashboardPatchTopupHandler)
+	dashboardPrivate.PATCH("/topups/:id/restore", app.dashboardRestoreTopupHandler)
 	dashboardPrivate.DELETE("/topups/:id", app.dashboardDeleteTopupHandler)
 
 	// Orders routes
@@ -213,6 +237,12 @@ func (app *application) routes() http.Handler {
 	dashboardPrivate.PATCH("/orders/:id", app.dashboardPatchOrderHandler)
 	dashboardPrivate.PATCH("/orders/:id/restore", app.dashboardRestoreOrderHandler)
 	dashboardPrivate.DELETE("/orders/:id", app.dashboardDeleteOrderHandler)
+
+	// FAQ routes
+	frontPublic.GET("/faqs", app.commonGetManyFaqsHandler)
+	frontPublic.GET("/faqs/:id", app.commonGetOneFaqHandler)
+	frontPublic.GET("/faq-categories", app.commonGetManyFaqCategoriesHandler)
+	frontPublic.GET("/faq-categories/:id", app.commonGetOneFaqCategoryHandler)
 
 	return ec
 }

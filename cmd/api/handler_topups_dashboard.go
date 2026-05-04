@@ -248,3 +248,49 @@ func (app *application) dashboardDeleteTopupHandler(ctx *echo.Context) error {
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Topup removed successfully"})
 }
+
+// dashboardRestoreTopupHandler godoc
+// @Summary     Restore topup
+// @Description Restore inactive topup by ID from dashboard
+// @Tags        Topups
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Topup ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/topups/{id}/restore [patch]
+func (app *application) dashboardRestoreTopupHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid topup id")
+	}
+
+	topup, err := app.models.Topups.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreTopupHandler] failed to get topup", ctx.Request())
+		}
+	}
+
+	if topup.IsActive {
+		return app.ErrFailedValidation(envelope{"topup": "topup is already active"})
+	}
+
+	if err := app.models.Topups.RestoreOneSoft(id); err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"topup": "topup is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreTopupHandler] failed to restore topup", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Topup restored successfully"})
+}

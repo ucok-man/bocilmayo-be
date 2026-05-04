@@ -142,3 +142,50 @@ func (app *application) dashboardDeleteGameGenreHandler(ctx *echo.Context) error
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Game genre removed successfully"})
 }
+
+// dashboardRestoreGameGenreHandler godoc
+// @Summary     Restore game genre
+// @Description Restore inactive game genre by ID
+// @Tags        Game Genres
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Game Genre ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/game-genres/{id}/restore [patch]
+func (app *application) dashboardRestoreGameGenreHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game genre id")
+	}
+
+	genre, err := app.models.GameGenres.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameGenreHandler] failed to get game genre", ctx.Request())
+		}
+	}
+
+	if genre.IsActive {
+		return app.ErrFailedValidation(envelope{"game_genre": "game genre is already active"})
+	}
+
+	err = app.models.GameGenres.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"game_genre": "game genre is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameGenreHandler] failed to restore game genre", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game genre restored successfully"})
+}

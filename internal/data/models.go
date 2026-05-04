@@ -14,6 +14,7 @@ var (
 	ErrDuplicateGameSlug    = errors.New("duplicate game slug")
 	ErrDuplicateRole        = errors.New("duplicate role")
 	ErrNotPermittedToUpdate = errors.New("you do not have permission to update this record")
+	ErrDuplicateFAQ         = errors.New("duplicate faq")
 )
 
 type UserModeler interface {
@@ -68,6 +69,7 @@ type GameModeler interface {
 	GetOneForProduct(productID int64) (*Game, error)
 	UpdateOne(game *Game) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type GameCategoryModeler interface {
@@ -79,6 +81,7 @@ type GameCategoryModeler interface {
 	ReplaceManyForGame(gameID int64, categoryIDs []int64) error
 	UpdateOne(category *GameCategory) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type GameGenreModeler interface {
@@ -90,6 +93,7 @@ type GameGenreModeler interface {
 	ReplaceManyForGame(gameID int64, genreIDs []int64) error
 	UpdateOne(genre *GameGenre) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type ProductModeler interface {
@@ -99,6 +103,7 @@ type ProductModeler interface {
 	GetManyForGame(gameID int64) ([]*Product, error)
 	UpdateOne(product *Product) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type ProductCategoryModeler interface {
@@ -108,6 +113,7 @@ type ProductCategoryModeler interface {
 	GetMany(params QueryOptions) ([]*ProductCategory, Metadata, error)
 	UpdateOne(category *ProductCategory) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type ProductProviderModeler interface {
@@ -117,6 +123,7 @@ type ProductProviderModeler interface {
 	GetMany(params QueryOptions) ([]*ProductProvider, Metadata, error)
 	UpdateOne(provider *ProductProvider) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type PaymentMethodCategoryModeler interface {
@@ -126,6 +133,7 @@ type PaymentMethodCategoryModeler interface {
 	GetMany(params QueryOptions) ([]*PaymentMethodCategory, Metadata, error)
 	UpdateOne(category *PaymentMethodCategory) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type PaymentMethodModeler interface {
@@ -135,6 +143,7 @@ type PaymentMethodModeler interface {
 	GetMany(params QueryOptions) ([]*PaymentMethod, Metadata, error)
 	UpdateOne(paymentMethod *PaymentMethod) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type BannerModeler interface {
@@ -143,6 +152,7 @@ type BannerModeler interface {
 	GetMany(params QueryOptions) ([]*Banner, Metadata, error)
 	UpdateOne(banner *Banner) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type OrderModeler interface {
@@ -163,9 +173,28 @@ type TopupModeler interface {
 	GetMany(params QueryOptions) ([]*Topup, Metadata, error)
 	UpdateOne(topup *Topup) error
 	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 	GetOneByID(id int64) (*Topup, error)
 	GetOneOwnByID(id int64, userID int64) (*Topup, error)
 	AppendLog(topupID int64, log string) error
+}
+
+type FAQModeler interface {
+	InsertOne(faq *FAQ) error
+	GetMany(params QueryOptions) ([]*FAQ, Metadata, error)
+	UpdateOne(faq *FAQ) error
+	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
+	GetOneByID(id int64) (*FAQ, error)
+}
+
+type FAQCategoryModeler interface {
+	InsertOne(category *FAQCategory) error
+	GetOneByID(id int64) (*FAQCategory, error)
+	GetMany(params QueryOptions) ([]*FAQCategory, Metadata, error)
+	UpdateOne(category *FAQCategory) error
+	DeleteOneSoft(id int64) error
+	RestoreOneSoft(id int64) error
 }
 
 type Models struct {
@@ -184,6 +213,8 @@ type Models struct {
 	Banners                 BannerModeler
 	Orders                  OrderModeler
 	Topups                  TopupModeler
+	FAQs                    FAQModeler
+	FAQCategories           FAQCategoryModeler
 }
 
 func NewModels(db *sql.DB) *Models {
@@ -203,5 +234,7 @@ func NewModels(db *sql.DB) *Models {
 	m.Banners = BannerModel{db: db, models: m}
 	m.Orders = OrderModel{db: db, models: m}
 	m.Topups = TopupModel{db: db, models: m}
+	m.FAQs = FAQModel{db: db, models: m}
+	m.FAQCategories = FAQCategoryModel{db: db, models: m}
 	return m
 }

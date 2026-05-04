@@ -142,3 +142,50 @@ func (app *application) dashboardDeleteBannerHandler(ctx *echo.Context) error {
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Banner removed successfully"})
 }
+
+// dashboardRestoreBannerHandler godoc
+// @Summary     Restore banner
+// @Description Restore inactive banner by ID
+// @Tags        Banners
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Banner ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/banners/{id}/restore [patch]
+func (app *application) dashboardRestoreBannerHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid banner id")
+	}
+
+	banner, err := app.models.Banners.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreBannerHandler] failed to get banner", ctx.Request())
+		}
+	}
+
+	if banner.IsActive {
+		return app.ErrFailedValidation(envelope{"banner": "banner is already active"})
+	}
+
+	err = app.models.Banners.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"banner": "banner is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreBannerHandler] failed to restore banner", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Banner restored successfully"})
+}

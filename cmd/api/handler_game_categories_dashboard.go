@@ -146,3 +146,50 @@ func (app *application) dashboardDeleteGameCategoryHandler(ctx *echo.Context) er
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Game category removed successfully"})
 }
+
+// dashboardRestoreGameCategoryHandler godoc
+// @Summary     Restore game category
+// @Description Restore inactive game category by ID
+// @Tags        Game Categories
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Game Category ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/game-categories/{id}/restore [patch]
+func (app *application) dashboardRestoreGameCategoryHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game category id")
+	}
+
+	category, err := app.models.GameCategories.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameCategoryHandler] failed to get game category", ctx.Request())
+		}
+	}
+
+	if category.IsActive {
+		return app.ErrFailedValidation(envelope{"game_category": "game category is already active"})
+	}
+
+	err = app.models.GameCategories.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"game_category": "game category is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameCategoryHandler] failed to restore game category", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game category restored successfully"})
+}

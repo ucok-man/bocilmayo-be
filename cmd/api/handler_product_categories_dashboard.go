@@ -142,3 +142,50 @@ func (app *application) dashboardDeleteProductCategoryHandler(ctx *echo.Context)
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Product category removed successfully"})
 }
+
+// dashboardRestoreProductCategoryHandler godoc
+// @Summary     Restore product category
+// @Description Restore inactive product category by ID
+// @Tags        Product Categories
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Product Category ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/product-categories/{id}/restore [patch]
+func (app *application) dashboardRestoreProductCategoryHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid product category id")
+	}
+
+	category, err := app.models.ProductCategories.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductCategoryHandler] failed to get product category", ctx.Request())
+		}
+	}
+
+	if category.IsActive {
+		return app.ErrFailedValidation(envelope{"product_category": "product category is already active"})
+	}
+
+	err = app.models.ProductCategories.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"product_category": "product category is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductCategoryHandler] failed to restore product category", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Product category restored successfully"})
+}

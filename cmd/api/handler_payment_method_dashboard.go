@@ -190,6 +190,53 @@ func (app *application) dashboardDeletePaymentMethodHandler(ctx *echo.Context) e
 	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method removed successfully"})
 }
 
+// dashboardRestorePaymentMethodHandler godoc
+// @Summary     Restore payment method
+// @Description Restore inactive payment method by ID
+// @Tags        Payment Methods
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-methods/{id}/restore [patch]
+func (app *application) dashboardRestorePaymentMethodHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid payment method id")
+	}
+
+	paymentMethod, err := app.models.PaymentMethods.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestorePaymentMethodHandler] failed to get payment method", ctx.Request())
+		}
+	}
+
+	if paymentMethod.IsActive {
+		return app.ErrFailedValidation(envelope{"payment_method": "payment method is already active"})
+	}
+
+	err = app.models.PaymentMethods.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"payment_method": "payment method is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestorePaymentMethodHandler] failed to restore payment method", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method restored successfully"})
+}
+
 // dashboardCreatePaymentMethodCategoryHandler godoc
 // @Summary     Create payment method category
 // @Description Create a new payment method category
@@ -327,4 +374,51 @@ func (app *application) dashboardDeletePaymentMethodCategoryHandler(ctx *echo.Co
 	}
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method category removed successfully"})
+}
+
+// dashboardRestorePaymentMethodCategoryHandler godoc
+// @Summary     Restore payment method category
+// @Description Restore inactive payment method category by ID
+// @Tags        Payment Method Categories
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Payment Method Category ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/payment-method-categories/{id}/restore [patch]
+func (app *application) dashboardRestorePaymentMethodCategoryHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid payment method category id")
+	}
+
+	category, err := app.models.PaymentMethodCategories.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestorePaymentMethodCategoryHandler] failed to get payment method category", ctx.Request())
+		}
+	}
+
+	if category.IsActive {
+		return app.ErrFailedValidation(envelope{"payment_method_category": "payment method category is already active"})
+	}
+
+	err = app.models.PaymentMethodCategories.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"payment_method_category": "payment method category is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestorePaymentMethodCategoryHandler] failed to restore payment method category", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Payment method category restored successfully"})
 }

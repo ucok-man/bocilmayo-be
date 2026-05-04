@@ -249,6 +249,53 @@ func (app *application) dashboardDeleteGameHandler(ctx *echo.Context) error {
 	return ctx.JSON(http.StatusOK, envelope{"message": "Game removed successfully"})
 }
 
+// dashboardRestoreGameHandler godoc
+// @Summary     Restore game
+// @Description Restore inactive game by ID
+// @Tags        Games
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Game ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/games/{id}/restore [patch]
+func (app *application) dashboardRestoreGameHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid game id")
+	}
+
+	game, err := app.models.Games.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameHandler] failed to get game", ctx.Request())
+		}
+	}
+
+	if game.IsActive {
+		return app.ErrFailedValidation(envelope{"game": "game is already active"})
+	}
+
+	err = app.models.Games.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"game": "game is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreGameHandler] failed to restore game", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Game restored successfully"})
+}
+
 func (app *application) validateGameCategoryIDs(categoryIDs []int64, ctx *echo.Context) error {
 	if len(categoryIDs) == 0 {
 		return nil

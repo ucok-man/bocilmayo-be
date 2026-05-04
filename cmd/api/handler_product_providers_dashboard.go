@@ -142,3 +142,50 @@ func (app *application) dashboardDeleteProductProviderHandler(ctx *echo.Context)
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "Product provider removed successfully"})
 }
+
+// dashboardRestoreProductProviderHandler godoc
+// @Summary     Restore product provider
+// @Description Restore inactive product provider by ID
+// @Tags        Product Providers
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path int true "Product Provider ID"
+// @Success     200 {object} swaggerMessageResponse
+// @Failure 400 {object} swagger400ErrorEnvelope
+// @Failure 401 {object} swagger401ErrorEnvelope
+// @Failure 404 {object} swagger404ErrorEnvelope
+// @Failure 422 {object} swagger422ErrorEnvelope
+// @Failure 500 {object} swagger500ErrorEnvelope
+// @Router      /dashboard/product-providers/{id}/restore [patch]
+func (app *application) dashboardRestoreProductProviderHandler(ctx *echo.Context) error {
+	id, err := strconv.ParseInt(ctx.Param("id"), 10, 64)
+	if err != nil || id < 1 {
+		return app.ErrBadRequest("invalid product provider id")
+	}
+
+	provider, err := app.models.ProductProviders.GetOneByID(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrNotFoundRecord()
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductProviderHandler] failed to get product provider", ctx.Request())
+		}
+	}
+
+	if provider.IsActive {
+		return app.ErrFailedValidation(envelope{"product_provider": "product provider is already active"})
+	}
+
+	err = app.models.ProductProviders.RestoreOneSoft(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, data.ErrRecordNotFound):
+			return app.ErrFailedValidation(envelope{"product_provider": "product provider is already active"})
+		default:
+			return app.ErrInternalServer(err, "[dashboardRestoreProductProviderHandler] failed to restore product provider", ctx.Request())
+		}
+	}
+
+	return ctx.JSON(http.StatusOK, envelope{"message": "Product provider restored successfully"})
+}
