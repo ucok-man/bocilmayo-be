@@ -58,12 +58,6 @@ func (app *application) commonGetManyFaqsHandler(ctx *echo.Context) error {
 			Operator: "=",
 			Value:    *input.IsActive,
 		})
-	} else {
-		filters = append(filters, data.Filter{
-			Field:    "is_active",
-			Operator: "=",
-			Value:    true,
-		})
 	}
 	if input.CategoryID != nil {
 		filters = append(filters, data.Filter{
