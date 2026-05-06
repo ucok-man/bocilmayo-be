@@ -482,7 +482,7 @@ func (m TopupModel) GetOneByID(id int64) (*Topup, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	query := `select id, created_at, updated_at, is_active, version, invoice, status, logs, note, topup_account_id, topup_payment_method_id, topup_payment_id from topup where id = $1`
+	query := `select id, created_at, updated_at, is_active, version, invoice, status::text, logs, note, topup_account_id, topup_payment_method_id, topup_payment_id from topup where id = $1`
 
 	var topup Topup
 	if err := m.db.QueryRowContext(ctx, query, id).Scan(
