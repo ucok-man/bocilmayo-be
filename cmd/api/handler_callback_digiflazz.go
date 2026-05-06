@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -31,21 +32,28 @@ func (app *application) callbackDigiflazzHandler(ctx *echo.Context) error {
 		return app.ErrBadRequest("invalid request body")
 	}
 
+	app.logger.Info(app.stageTrack("callbackDigiflazzHandler", "unknown", "received callback"))
+
 	// stage: validate webhook signature
 	signature := strings.TrimSpace(ctx.Request().Header.Get("X-Hub-Signature"))
 	if !app.provider.digiflazz.ValidateWebhookSignature(body, signature) {
+		app.logError(1, app.stageTrack("callbackDigiflazzHandler", "unknown", "invalid digiflazz webhook signature"))
 		return app.ErrForbidden("invalid digiflazz webhook signature")
 	}
 
 	var payload digiflazz.ResponseEnvelope[digiflazz.TransactionResponse]
 	if err := json.Unmarshal(body, &payload); err != nil {
+		app.logError(1, app.stageTrack("callbackDigiflazzHandler", "unknown", "invalid digiflazz webhook payload"), slog.Any("error", err))
 		return app.ErrBadRequest("invalid digiflazz webhook payload")
 	}
 
 	invoice := strings.TrimSpace(ctx.Param("invoice"))
 	if invoice == "" {
+		app.logError(1, app.stageTrack("callbackDigiflazzHandler", "unknown", "invoice path param is required"))
 		return app.ErrBadRequest("invoice path param is required")
 	}
+
+	app.logger.Info(app.stageTrack("callbackDigiflazzHandler", invoice, "loading order by invoice"))
 
 	order, err := app.models.Orders.GetOneByInvoice(invoice)
 	if err != nil {
@@ -72,6 +80,7 @@ func (app *application) callbackDigiflazzHandler(ctx *echo.Context) error {
 	if err != nil {
 		log := fmt.Sprintf("[ERROR] Failed to marshal digiflazz response: %v", err)
 		app.appendOrderLogDBOnly(order.ID, order.Invoice, "callbackDigiflazzHandler", log)
+		app.logError(1, app.stageTrack("callbackDigiflazzHandler", invoice, "failed to marshal digiflazz response"), slog.Any("error", err))
 
 		return app.ErrInternalServer(err, app.stageTrack("callbackDigiflazzHandler", invoice, "failed to marshal digiflazz response"), ctx.Request())
 	}
@@ -84,6 +93,7 @@ func (app *application) callbackDigiflazzHandler(ctx *echo.Context) error {
 	if err := app.models.Orders.UpdateOne(order); err != nil {
 		log := fmt.Sprintf("[ERROR] Failed to persist order update: %v", err)
 		app.appendOrderLogDBOnly(order.ID, order.Invoice, "callbackDigiflazzHandler", log)
+		app.logError(1, app.stageTrack("callbackDigiflazzHandler", invoice, "failed to update order status"), slog.Any("error", err))
 
 		if err == data.ErrRecordNotFound {
 			return app.ErrNotFoundRecord()

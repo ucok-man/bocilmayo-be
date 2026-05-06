@@ -10,3 +10,11 @@ type TargetFieldDTO struct {
 	SelectOptions []DashboardTargetFieldOptionDTO `json:"select_options,omitempty" validate:"omitempty,dive,required"`
 	UserValue     string                          `json:"user_value,omitempty" validate:"max=255"`
 }
+
+type CrossTargetFieldDTO struct {
+	ID             string   `json:"id" validate:"omitempty,uuid4"`
+	Description    string   `json:"description" validate:"required,min=1,max=255"`
+	Validation     string   `json:"validation" validate:"required,oneof=mobile_legends_account"`
+	TargetFieldIDs []string `json:"target_field_id" validate:"required,dive,required,uuid4"`
+	Value          []string `json:"value,omitempty" validate:"omitempty"`
+}

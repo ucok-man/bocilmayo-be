@@ -15,6 +15,7 @@ var (
 	ErrDuplicateRole        = errors.New("duplicate role")
 	ErrNotPermittedToUpdate = errors.New("you do not have permission to update this record")
 	ErrDuplicateFAQ         = errors.New("duplicate faq")
+	ErrInsufficientBalance  = errors.New("insufficient balance")
 )
 
 type UserModeler interface {
@@ -26,6 +27,7 @@ type UserModeler interface {
 	GetMany(params QueryOptions) ([]*User, Metadata, error)
 	GetManyForRole(roleID int64) ([]*User, error)
 	AddBalance(id int64, amount int64) error
+	DeductBalance(id int64, amount int64) error
 	UpdateOne(user *User) error
 	DeleteOneSoft(id int64) error
 	RestoreOneSoft(id int64) error

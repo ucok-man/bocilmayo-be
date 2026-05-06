@@ -22,6 +22,7 @@ create table order_games (
     "slug" varchar(255) not null,
     "provider" varchar(255) not null,
     "target_fields" json not null,
+    "cross_target_fields" json not null default '[]',
     "reference_id" bigint references games(id) not null
 );
 

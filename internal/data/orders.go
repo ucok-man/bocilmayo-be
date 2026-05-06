@@ -39,12 +39,13 @@ type OrderProduct struct {
 }
 
 type OrderGame struct {
-	ID           int64          `json:"id"`
-	Name         string         `json:"name"`
-	Slug         string         `json:"slug"`
-	Provider     string         `json:"provider"`
-	TargetFields []*TargetField `json:"target_fields"`
-	ReferenceID  int64          `json:"reference_id"`
+	ID                int64               `json:"id"`
+	Name              string              `json:"name"`
+	Slug              string              `json:"slug"`
+	Provider          string              `json:"provider"`
+	TargetFields      []*TargetField      `json:"target_fields"`
+	CrossTargetFields []*CrossTargetField `json:"cross_target_fields,omitempty"`
+	ReferenceID       int64               `json:"reference_id"`
 }
 
 type OrderPaymentMethod struct {
@@ -169,6 +170,16 @@ func (m OrderModel) InsertOne(order *Order) error {
 		return err
 	}
 
+	crossTargetFields := order.OrderGame.CrossTargetFields
+	if crossTargetFields == nil {
+		crossTargetFields = []*CrossTargetField{}
+	}
+
+	crossTargetFieldsJSON, err := json.Marshal(crossTargetFields)
+	if err != nil {
+		return err
+	}
+
 	if order.Status == "" {
 		order.Status = OrderStatusPending
 	}
@@ -220,11 +231,12 @@ func (m OrderModel) InsertOne(order *Order) error {
 		return err
 	}
 
-	if err := tx.QueryRowContext(ctx, `insert into order_games (name, slug, provider, target_fields, reference_id) values ($1, $2, $3, $4, $5) returning id`,
+	if err := tx.QueryRowContext(ctx, `insert into order_games (name, slug, provider, target_fields, cross_target_fields, reference_id) values ($1, $2, $3, $4, $5, $6) returning id`,
 		order.OrderGame.Name,
 		order.OrderGame.Slug,
 		order.OrderGame.Provider,
 		targetFieldsJSON,
+		crossTargetFieldsJSON,
 		order.OrderGame.ReferenceID,
 	).Scan(&order.OrderGame.ID); err != nil {
 		rollback()
@@ -398,7 +410,7 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 			o.invoice, o.status, o.note, o.logs, o.order_account_id, o.order_product_id, o.order_game_id, o.order_payment_method_id, o.order_payment_id, o.order_provider_id,
 			oa.id, oa.username, oa.phone_number, oa.country_code, oa.reference_id,
 			opr.id, opr.name, opr.sku, opr.price, opr.quantity, opr.reference_id,
-			og.id, og.name, og.slug, og.provider, og.target_fields, og.reference_id,
+			og.id, og.name, og.slug, og.provider, og.target_fields, og.cross_target_fields, og.reference_id,
 			opm.id, opm.name, opm.provider, opm.code, opm.fee_flat, opm.fee_percent, opm.reference_id,
 			op.id, op.name, op.data,
 			pay.id, pay.base_amount, pay.fee_amount, pay.deprecated_uniq_amount, pay.discount_amount, pay.total_amount, pay.paid_at, pay.payment_data
@@ -434,6 +446,7 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 		var product OrderProduct
 		var game OrderGame
 		var gameTargetFieldsJSON []byte
+		var gameCrossTargetFieldsJSON []byte
 		var paymentMethod OrderPaymentMethod
 		var provider OrderProvider
 		var providerDataJSON []byte
@@ -472,6 +485,7 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 			&game.Slug,
 			&game.Provider,
 			&gameTargetFieldsJSON,
+			&gameCrossTargetFieldsJSON,
 			&game.ReferenceID,
 			&paymentMethod.ID,
 			&paymentMethod.Name,
@@ -505,6 +519,14 @@ func (m OrderModel) GetMany(params QueryOptions) ([]*Order, Metadata, error) {
 				return nil, Metadata{}, err
 			}
 			game.TargetFields = targetFields
+		}
+
+		if len(gameCrossTargetFieldsJSON) > 0 {
+			var crossTargetFields []*CrossTargetField
+			if err := json.Unmarshal(gameCrossTargetFieldsJSON, &crossTargetFields); err != nil {
+				return nil, Metadata{}, err
+			}
+			game.CrossTargetFields = crossTargetFields
 		}
 
 		if len(providerDataJSON) > 0 {
@@ -583,6 +605,16 @@ func (m OrderModel) UpdateOne(order *Order) error {
 		return err
 	}
 
+	crossTargetFields := order.OrderGame.CrossTargetFields
+	if crossTargetFields == nil {
+		crossTargetFields = []*CrossTargetField{}
+	}
+
+	crossTargetFieldsJSON, err := json.Marshal(crossTargetFields)
+	if err != nil {
+		return err
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
@@ -649,12 +681,13 @@ where id = $6`,
 	}
 
 	res, err = tx.ExecContext(ctx, `update order_games
-set name = $1, slug = $2, provider = $3, target_fields = $4, reference_id = $5
-where id = $6`,
+set name = $1, slug = $2, provider = $3, target_fields = $4, cross_target_fields = $5, reference_id = $6
+where id = $7`,
 		order.OrderGame.Name,
 		order.OrderGame.Slug,
 		order.OrderGame.Provider,
 		targetFieldsJSON,
+		crossTargetFieldsJSON,
 		order.OrderGame.ReferenceID,
 		order.OrderGameID,
 	)
@@ -920,15 +953,17 @@ func (m OrderModel) GetOneByID(id int64) (*Order, error) {
 	}
 	order.OrderProduct = &product
 
-	gameQuery := `select id, name, slug, provider, target_fields, reference_id from order_games where id = $1`
+	gameQuery := `select id, name, slug, provider, target_fields, cross_target_fields, reference_id from order_games where id = $1`
 	var game OrderGame
 	var gameTargetFieldsJSON []byte
+	var gameCrossTargetFieldsJSON []byte
 	if err := m.db.QueryRowContext(ctx, gameQuery, order.OrderGameID).Scan(
 		&game.ID,
 		&game.Name,
 		&game.Slug,
 		&game.Provider,
 		&gameTargetFieldsJSON,
+		&gameCrossTargetFieldsJSON,
 		&game.ReferenceID,
 	); err != nil {
 		if err == sql.ErrNoRows {
@@ -942,6 +977,14 @@ func (m OrderModel) GetOneByID(id int64) (*Order, error) {
 			return nil, err
 		}
 		game.TargetFields = targetFields
+	}
+
+	if len(gameCrossTargetFieldsJSON) > 0 {
+		var crossTargetFields []*CrossTargetField
+		if err := json.Unmarshal(gameCrossTargetFieldsJSON, &crossTargetFields); err != nil {
+			return nil, err
+		}
+		game.CrossTargetFields = crossTargetFields
 	}
 	order.OrderGame = &game
 

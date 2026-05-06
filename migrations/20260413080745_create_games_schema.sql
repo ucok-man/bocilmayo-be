@@ -14,7 +14,8 @@ create table games (
     "image_background" varchar(255) not null,
     "views_count" bigint not null default 0,
     "orders_count" bigint not null default 0,
-    "target_fields" json not null
+    "target_fields" json not null,
+    "cross_target_fields" json not null default '[]'
 );
 
 create table game_categories (

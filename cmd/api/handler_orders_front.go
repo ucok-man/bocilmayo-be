@@ -206,6 +206,8 @@ func (app *application) frontGetOneInvoiceOrderHandler(ctx *echo.Context) error 
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /orders [post]
 func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
+	user := app.contextGetUser(ctx)
+
 	// Baca payload request dari client.
 	var input dto.CreateOrderRequest
 	if err := ctx.Bind(&input); err != nil {
@@ -230,6 +232,30 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		})
 	}
 
+	useBalance := input.UseBalance
+	if useBalance && input.OrderPaymentMethod != nil {
+		return app.ErrFailedValidation(envelope{
+			"order_payment_method": "must be empty when use_balance is true",
+		})
+	}
+	if !useBalance && (input.OrderPaymentMethod == nil || input.OrderPaymentMethod.ID == 0) {
+		return app.ErrFailedValidation(envelope{
+			"order_payment_method.id": "payment method is required",
+		})
+	}
+	if useBalance {
+		if user.IsAnonymous() {
+			return app.ErrFailedValidation(envelope{
+				"order_payment_method.id": "payment method is required for guest",
+			})
+		}
+		if input.OrderAccount.ID == 0 || input.OrderAccount.ID != user.ID {
+			return app.ErrFailedValidation(envelope{
+				"order_account.id": "order account must match authenticated user",
+			})
+		}
+	}
+
 	// Siapkan aggregate order yang akan diisi bertahap.
 	order := new(data.Order)
 
@@ -248,14 +274,25 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		return err
 	}
 
-	// Resolve payment method dan snapshot metadata payment.
-	if err := app.resolveOrderPaymentMethod(order, input); err != nil {
-		return err
+	if useBalance {
+		order.OrderPaymentMethod = &data.OrderPaymentMethod{
+			Name:     "Balance",
+			Code:     "BALANCE",
+			Provider: data.PaymentMethodProviderManual,
+		}
+	} else {
+		// Resolve payment method dan snapshot metadata payment.
+		if err := app.resolveOrderPaymentMethod(order, input); err != nil {
+			return err
+		}
 	}
 
 	// Hitung nominal pembayaran dasar dan fee.
 	baseAmount := order.OrderProduct.Price * order.OrderProduct.Quantity
 	feeAmount := app.calculateOrderFee(baseAmount, order.OrderPaymentMethod)
+	if useBalance {
+		feeAmount = 0
+	}
 
 	// Simpan ringkasan amount ke order payment.
 	order.OrderPayment = &data.OrderPayment{
@@ -266,7 +303,13 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 	}
 
 	// Set status awal order dan buat invoice.
-	order.Status = data.OrderStatusPending
+	if useBalance {
+		order.Status = data.OrderStatusProcessing
+		now := time.Now().UTC()
+		order.OrderPayment.PaidAt = &now
+	} else {
+		order.Status = data.OrderStatusPending
+	}
 	order.Invoice = app.generateOrderInvoiceCode()
 
 	log := fmt.Sprintf("[Stage] Order initialization complete invoice=%s status=%s", order.Invoice, order.Status)
@@ -277,9 +320,27 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 		return err
 	}
 
+	if useBalance {
+		if err := app.models.Users.DeductBalance(user.ID, int64(order.OrderPayment.TotalAmount)); err != nil {
+			if errors.Is(err, data.ErrInsufficientBalance) {
+				app.logger.Info(app.stageTrack("frontCreateOrderHandler", order.Invoice, "insufficient balance"))
+				return app.ErrFailedValidation(envelope{
+					"balance": "insufficient balance",
+				})
+			}
+			app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to deduct user balance"), slog.Any("error", err))
+			return app.ErrInternalServer(err, "[frontCreateOrderHandler] failed to deduct user balance", ctx.Request())
+		}
+	}
+
 	// Persist seluruh aggregate order.
 	if err := app.models.Orders.InsertOne(order); err != nil {
 		// Gagal simpan order adalah error internal.
+		if useBalance {
+			if refundErr := app.models.Users.AddBalance(user.ID, int64(order.OrderPayment.TotalAmount)); refundErr != nil {
+				app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to refund user balance"), slog.Any("error", refundErr))
+			}
+		}
 		return app.ErrInternalServer(err, "[frontCreateOrderHandler] failed to insert order to database", ctx.Request())
 	}
 
@@ -317,6 +378,43 @@ func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
 			}
 
 			app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", "[Success] Order new message sent to user")
+		})
+	}
+
+	if useBalance {
+		app.background(func() {
+			app.appendOrderLogWithTerminal(order.ID, order.Invoice, "frontCreateOrderHandler", "[Stage] Starting top-up processing (balance paid)")
+
+			switch strings.ToLower(order.OrderProvider.Name) {
+			case "digiflazz":
+				if err := app.processDigiflazzTopUp(order); err != nil {
+					msg := app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to process digiflazz top up")
+					app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
+					app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Digiflazz top-up failed: %v", err))
+					order.Status = data.OrderStatusFailed
+					if err := app.models.Orders.UpdateOne(order); err != nil {
+						app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to update order status after top up failure"), slog.Any("error", err))
+						app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Failed to update order status after digiflazz top-up failure: %v", err))
+					}
+					return
+				}
+				app.appendOrderLogWithTerminal(order.ID, order.Invoice, "frontCreateOrderHandler", "[Success] Digiflazz top-up processed (balance paid)")
+			case "manual":
+				if err := app.processManualTopUp(order); err != nil {
+					msg := app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to process manual top up")
+					app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
+					app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Manual top-up failed: %v", err))
+					order.Status = data.OrderStatusFailed
+					if err := app.models.Orders.UpdateOne(order); err != nil {
+						app.logError(1, app.stageTrack("frontCreateOrderHandler", order.Invoice, "failed to update order status after manual top up failure"), slog.Any("error", err))
+						app.appendOrderLogDBOnly(order.ID, order.Invoice, "frontCreateOrderHandler", fmt.Sprintf("[ERROR] Failed to update order status after manual top-up failure: %v", err))
+					}
+					return
+				}
+				app.appendOrderLogWithTerminal(order.ID, order.Invoice, "frontCreateOrderHandler", "[Success] Manual top-up processed (balance paid)")
+			default:
+				app.appendOrderLogWithTerminal(order.ID, order.Invoice, "frontCreateOrderHandler", "[Info] No provider top-up handler matched")
+			}
 		})
 	}
 

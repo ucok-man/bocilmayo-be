@@ -9,9 +9,10 @@ type CreateOrderRequest struct {
 	OrderProduct struct {
 		ID int64 `json:"id,omitempty" validate:"required,gt=0"`
 	} `json:"order_product" validate:"required"`
-	OrderPaymentMethod struct {
-		ID int64 `json:"id,omitempty" validate:"required,gt=0"`
-	} `json:"order_payment_method" validate:"required"`
+	OrderPaymentMethod *struct {
+		ID int64 `json:"id,omitempty" validate:"omitempty,gt=0"`
+	} `json:"order_payment_method,omitempty" validate:"omitempty"`
+	UseBalance   bool                 `json:"use_balance,omitempty"`
 	TargetFields []PayloadTargetField `json:"target_fields" validate:"required,dive,required"`
 }
 

@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"strings"
 	"time"
 
@@ -20,6 +22,12 @@ const (
 
 type TargetFieldValidationKey string
 type TargetFieldValidationFn func(value string, label string) (bool, error)
+
+const (
+	TargetFieldValidationNumberOnly   TargetFieldValidationKey = "number_only"
+	TargetFieldValidationTextOnly     TargetFieldValidationKey = "text_only"
+	TargetFieldValidationAlphanumeric TargetFieldValidationKey = "alphanumeric"
+)
 
 var TargetFieldValidations = map[TargetFieldValidationKey]TargetFieldValidationFn{
 	TargetFieldValidationNumberOnly: func(value string, label string) (bool, error) {
@@ -48,12 +56,6 @@ var TargetFieldValidations = map[TargetFieldValidationKey]TargetFieldValidationF
 	},
 }
 
-const (
-	TargetFieldValidationNumberOnly   TargetFieldValidationKey = "number_only"
-	TargetFieldValidationTextOnly     TargetFieldValidationKey = "text_only"
-	TargetFieldValidationAlphanumeric TargetFieldValidationKey = "alphanumeric"
-)
-
 type TargetField struct {
 	ID            string                     `json:"id"` // This is unique uuid v4, genrated from our systems.
 	Type          TargetFieldType            `json:"type"`
@@ -69,6 +71,81 @@ type TargetField struct {
 	UserValue string `json:"user_value,omitempty"`
 }
 
+type CrossTargetFieldValidationKey string
+type CrossTargetFieldValidationFn func(params ...string) (bool, error)
+
+const (
+	CrossTargetFieldValidationMobileLegendsAccount CrossTargetFieldValidationKey = "mobile_legends_account"
+)
+
+var CrossTargetFieldValidations = map[CrossTargetFieldValidationKey]CrossTargetFieldValidationFn{
+	CrossTargetFieldValidationMobileLegendsAccount: func(params ...string) (bool, error) {
+		if len(params) != 2 {
+			return false, fmt.Errorf("invalid number of parameters for mobile_legends_account validation")
+		}
+		idAcc := params[0]
+		idRegion := params[1]
+
+		if strings.TrimSpace(idAcc) == "" || strings.TrimSpace(idRegion) == "" {
+			return false, fmt.Errorf("id_acc and id_region must be provided for mobile_legends_account validation")
+		}
+
+		url := fmt.Sprintf("https://mlbb-api.isan.eu.org/find?id=%s&zone=%s", idAcc, idRegion)
+		client := &http.Client{Timeout: 5 * time.Second}
+		request, err := http.NewRequest(http.MethodGet, url, nil)
+		if err != nil {
+			return false, fmt.Errorf("gagal membuat request validasi mobile legends")
+		}
+
+		response, err := client.Do(request)
+		if err != nil {
+			return false, fmt.Errorf("gagal menghubungi layanan validasi mobile legends")
+		}
+		defer response.Body.Close()
+
+		if response.StatusCode != http.StatusOK {
+			return false, fmt.Errorf("gagal memvalidasi akun mobile legends")
+		}
+
+		body, err := io.ReadAll(response.Body)
+		if err != nil {
+			return false, fmt.Errorf("gagal membaca response validasi mobile legends")
+		}
+
+		var apiResponse struct {
+			Success        bool   `json:"success"`
+			Message        string `json:"message"`
+			ID             int64  `json:"id"`
+			Zone           int64  `json:"zone"`
+			Name           string `json:"name"`
+			CountryCode    string `json:"countryCode"`
+			CountryName    string `json:"countryName"`
+			ProcessingTime int    `json:"processingTime"`
+		}
+		if err := json.Unmarshal(body, &apiResponse); err != nil {
+			return false, fmt.Errorf("gagal memproses response validasi mobile legends")
+		}
+
+		if !apiResponse.Success {
+			message := strings.TrimSpace(apiResponse.Message)
+			if strings.EqualFold(message, "Not found") {
+				return false, fmt.Errorf("akun mobile legends tidak ditemukan")
+			}
+			return false, fmt.Errorf("%s", message)
+		}
+
+		return true, nil
+	},
+}
+
+type CrossTargetField struct {
+	ID             string                        `json:"id"` // This is unique uuid v4, generated from our systems.
+	Description    string                        `json:"description"`
+	Validation     CrossTargetFieldValidationKey `json:"validation"`
+	TargetFieldIds []string                      `json:"target_field_id"`
+	Values         []string                      `json:"value"` // Filled after mapping user values, used as params for validations.
+}
+
 type Game struct {
 	ID        int64     `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
@@ -76,15 +153,16 @@ type Game struct {
 	Version   int       `json:"version"`
 	IsActive  bool      `json:"is_active"`
 
-	Name            string         `json:"name"`
-	Slug            string         `json:"slug"`
-	Provider        string         `json:"provider"`
-	Description     string         `json:"description"`
-	ImageLogo       string         `json:"image_logo"`
-	ImageBackground string         `json:"image_background"`
-	ViewsCount      int64          `json:"views_count"`
-	OrdersCount     int64          `json:"orders_count"`
-	TargetFields    []*TargetField `json:"target_fields"`
+	Name              string              `json:"name"`
+	Slug              string              `json:"slug"`
+	Provider          string              `json:"provider"`
+	Description       string              `json:"description"`
+	ImageLogo         string              `json:"image_logo"`
+	ImageBackground   string              `json:"image_background"`
+	ViewsCount        int64               `json:"views_count"`
+	OrdersCount       int64               `json:"orders_count"`
+	TargetFields      []*TargetField      `json:"target_fields"`
+	CrossTargetFields []*CrossTargetField `json:"cross_target_fields,omitempty"`
 
 	GameCategories []*GameCategory `json:"game_categories,omitzero"`
 	GameGenres     []*GameGenre    `json:"game_genres,omitzero"`
@@ -102,12 +180,22 @@ func (m GameModels) InsertOne(game *Game) error {
 		return err
 	}
 
+	crossTargetFields := game.CrossTargetFields
+	if crossTargetFields == nil {
+		crossTargetFields = []*CrossTargetField{}
+	}
+
+	crossTargetFieldsJSON, err := json.Marshal(crossTargetFields)
+	if err != nil {
+		return err
+	}
+
 	query := `
-		insert into games (name, slug, provider, description, image_logo, image_background, target_fields)
-		values ($1, $2, $3, $4, $5, $6, $7)
+		insert into games (name, slug, provider, description, image_logo, image_background, target_fields, cross_target_fields)
+		values ($1, $2, $3, $4, $5, $6, $7, $8)
 		returning id, created_at, updated_at, is_active, version`
 
-	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields}
+	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields, crossTargetFieldsJSON}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -132,12 +220,13 @@ func (m GameModels) InsertOne(game *Game) error {
 func (m GameModels) GetOneByID(id int64) (*Game, error) {
 	query := `
 		select id, created_at, updated_at, is_active, version,
-		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields
+		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields, cross_target_fields
 		from games
 		where id = $1`
 
 	var game Game
 	var targetFieldsRaw []byte
+	var crossTargetFieldsRaw []byte
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -157,6 +246,7 @@ func (m GameModels) GetOneByID(id int64) (*Game, error) {
 		&game.ViewsCount,
 		&game.OrdersCount,
 		&targetFieldsRaw,
+		&crossTargetFieldsRaw,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -167,6 +257,14 @@ func (m GameModels) GetOneByID(id int64) (*Game, error) {
 
 	if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
 		return nil, err
+	}
+
+	if len(crossTargetFieldsRaw) > 0 {
+		var crossTargetFields []*CrossTargetField
+		if err := json.Unmarshal(crossTargetFieldsRaw, &crossTargetFields); err != nil {
+			return nil, err
+		}
+		game.CrossTargetFields = crossTargetFields
 	}
 
 	return &game, nil
@@ -242,7 +340,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 
 	baseQuery := fmt.Sprintf(`
 		select id, created_at, updated_at, is_active, version,
-		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields
+		name, slug, provider, description, image_logo, image_background, views_count, orders_count, target_fields, cross_target_fields
 		from games
 		where %s
 		order by %s %s`, whereClause, sortField, sortDirection)
@@ -264,6 +362,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 	for rows.Next() {
 		var game Game
 		var targetFieldsRaw []byte
+		var crossTargetFieldsRaw []byte
 
 		err := rows.Scan(
 			&game.ID,
@@ -280,6 +379,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 			&game.ViewsCount,
 			&game.OrdersCount,
 			&targetFieldsRaw,
+			&crossTargetFieldsRaw,
 		)
 		if err != nil {
 			return nil, Metadata{}, err
@@ -287,6 +387,14 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 
 		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
 			return nil, Metadata{}, err
+		}
+
+		if len(crossTargetFieldsRaw) > 0 {
+			var crossTargetFields []*CrossTargetField
+			if err := json.Unmarshal(crossTargetFieldsRaw, &crossTargetFields); err != nil {
+				return nil, Metadata{}, err
+			}
+			game.CrossTargetFields = crossTargetFields
 		}
 
 		games = append(games, &game)
@@ -302,7 +410,7 @@ func (m GameModels) GetMany(params QueryOptions) ([]*Game, Metadata, error) {
 
 func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error) {
 	query := `
- 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields, g.cross_target_fields
  	from games g
  	join game_category_mappings gcm on gcm.game_id = g.id
 	where gcm.category_id = $1 and g.is_active = true`
@@ -321,6 +429,7 @@ func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error
 	for rows.Next() {
 		var game Game
 		var targetFieldsRaw []byte
+		var crossTargetFieldsRaw []byte
 
 		err := rows.Scan(
 			&game.ID,
@@ -337,6 +446,7 @@ func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error
 			&game.ViewsCount,
 			&game.OrdersCount,
 			&targetFieldsRaw,
+			&crossTargetFieldsRaw,
 		)
 		if err != nil {
 			return nil, err
@@ -344,6 +454,14 @@ func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error
 
 		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
 			return nil, err
+		}
+
+		if len(crossTargetFieldsRaw) > 0 {
+			var crossTargetFields []*CrossTargetField
+			if err := json.Unmarshal(crossTargetFieldsRaw, &crossTargetFields); err != nil {
+				return nil, err
+			}
+			game.CrossTargetFields = crossTargetFields
 		}
 
 		games = append(games, &game)
@@ -358,7 +476,7 @@ func (m GameModels) GetManyForGameCategory(gameCategoryID int64) ([]*Game, error
 
 func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 	query := `
- 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields, g.cross_target_fields
  	from games g
  	join game_genre_mappings ggm on ggm.game_id = g.id
 	where ggm.genre_id = $1 and g.is_active = true`
@@ -377,6 +495,7 @@ func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 	for rows.Next() {
 		var game Game
 		var targetFieldsRaw []byte
+		var crossTargetFieldsRaw []byte
 
 		err := rows.Scan(
 			&game.ID,
@@ -393,6 +512,7 @@ func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 			&game.ViewsCount,
 			&game.OrdersCount,
 			&targetFieldsRaw,
+			&crossTargetFieldsRaw,
 		)
 		if err != nil {
 			return nil, err
@@ -400,6 +520,14 @@ func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 
 		if err := json.Unmarshal(targetFieldsRaw, &game.TargetFields); err != nil {
 			return nil, err
+		}
+
+		if len(crossTargetFieldsRaw) > 0 {
+			var crossTargetFields []*CrossTargetField
+			if err := json.Unmarshal(crossTargetFieldsRaw, &crossTargetFields); err != nil {
+				return nil, err
+			}
+			game.CrossTargetFields = crossTargetFields
 		}
 
 		games = append(games, &game)
@@ -414,13 +542,14 @@ func (m GameModels) GetManyForGameGenre(gameGenreID int64) ([]*Game, error) {
 
 func (m GameModels) GetOneForProduct(productID int64) (*Game, error) {
 	query := `
- 	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields
+	select g.id, g.created_at, g.updated_at, g.is_active, g.version, g.name, g.slug, g.provider, g.description, g.image_logo, g.image_background, g.views_count, g.orders_count, g.target_fields, g.cross_target_fields
  	from games g
  	join products p on p.game_id = g.id
 	where p.id = $1 and g.is_active = true`
 
 	var game Game
 	var targetFieldsRaw []byte
+	var crossTargetFieldsRaw []byte
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -440,6 +569,7 @@ func (m GameModels) GetOneForProduct(productID int64) (*Game, error) {
 		&game.ViewsCount,
 		&game.OrdersCount,
 		&targetFieldsRaw,
+		&crossTargetFieldsRaw,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -452,11 +582,29 @@ func (m GameModels) GetOneForProduct(productID int64) (*Game, error) {
 		return nil, err
 	}
 
+	if len(crossTargetFieldsRaw) > 0 {
+		var crossTargetFields []*CrossTargetField
+		if err := json.Unmarshal(crossTargetFieldsRaw, &crossTargetFields); err != nil {
+			return nil, err
+		}
+		game.CrossTargetFields = crossTargetFields
+	}
+
 	return &game, nil
 }
 
 func (m GameModels) UpdateOne(game *Game) error {
 	targetFields, err := json.Marshal(game.TargetFields)
+	if err != nil {
+		return err
+	}
+
+	crossTargetFields := game.CrossTargetFields
+	if crossTargetFields == nil {
+		crossTargetFields = []*CrossTargetField{}
+	}
+
+	crossTargetFieldsJSON, err := json.Marshal(crossTargetFields)
 	if err != nil {
 		return err
 	}
@@ -469,12 +617,13 @@ func (m GameModels) UpdateOne(game *Game) error {
 		image_logo = $5,
 		image_background = $6,
 		target_fields = $7,
+		cross_target_fields = $8,
 		updated_at = now(),
 		version = version + 1
-	where id = $8 and version = $9
+	where id = $9 and version = $10
 	returning updated_at, version`
 
-	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields, game.ID, game.Version}
+	args := []any{game.Name, game.Slug, game.Provider, game.Description, game.ImageLogo, game.ImageBackground, targetFields, crossTargetFieldsJSON, game.ID, game.Version}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

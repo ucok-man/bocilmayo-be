@@ -139,52 +139,149 @@ func (app *application) resolveOrderGame(order *data.Order, input dto.CreateOrde
 		}
 	}
 
-	// Cegah target field duplikat dalam request.
-	if hasDuplicateID := utility.HasDuplicateBy(input.TargetFields, func(tf dto.PayloadTargetField) string {
+	if err := app.applyTargetFieldValues(game, input.TargetFields); err != nil {
+		return err
+	}
+
+	if err := app.validateTargetFields(game.TargetFields); err != nil {
+		return err
+	}
+
+	if err := app.validateCrossTargetFields(game.CrossTargetFields, game.TargetFields); err != nil {
+		return err
+	}
+
+	// Snapshot game ke order.
+	order.OrderGame = &data.OrderGame{
+		Name:              game.Name,
+		ReferenceID:       game.ID,
+		Slug:              game.Slug,
+		Provider:          game.Provider,
+		TargetFields:      game.TargetFields,
+		CrossTargetFields: game.CrossTargetFields,
+	}
+
+	return nil
+}
+
+func (app *application) applyTargetFieldValues(game *data.Game, inputTargetFields []dto.PayloadTargetField) error {
+	if hasDuplicateID := utility.HasDuplicateBy(inputTargetFields, func(tf dto.PayloadTargetField) string {
 		return tf.ID
 	}); hasDuplicateID {
-		// ID target field harus unik.
 		return app.ErrFailedValidation(envelope{
 			"target_fields": "target field ids must be unique",
 		})
 	}
 
-	// Jumlah target field harus cocok dengan definisi game.
-	if len(input.TargetFields) != len(game.TargetFields) {
-		// Kurang / lebih field berarti payload tidak valid.
+	if len(inputTargetFields) != len(game.TargetFields) {
 		return app.ErrFailedValidation(envelope{
 			"target_fields": "the number of target fields provided does not match the number of target fields required by the game",
 		})
 	}
 
-	// Isi value user ke target field game satu per satu.
-	for _, inputTargetField := range input.TargetFields {
+	for _, inputTargetField := range inputTargetFields {
 		gameTargetField, found := utility.Find(game.TargetFields, func(targetField *data.TargetField) bool {
 			return targetField.ID == inputTargetField.ID
 		})
 		if !found {
-			// Field yang dikirim user tidak dikenal oleh game ini.
 			return app.ErrFailedValidation(envelope{
 				"target_fields": fmt.Sprintf("target field with id %s is not found by the game", inputTargetField.ID),
 			})
 		}
-		// Simpan value user ke snapshot target field.
 		gameTargetField.UserValue = inputTargetField.UserValue
 	}
 
-	// Snapshot game ke order.
-	order.OrderGame = &data.OrderGame{
-		Name:         game.Name,
-		ReferenceID:  game.ID,
-		Slug:         game.Slug,
-		Provider:     game.Provider,
-		TargetFields: game.TargetFields,
+	return nil
+}
+
+func (app *application) validateTargetFields(targetFields []*data.TargetField) error {
+	for _, targetField := range targetFields {
+		for _, validation := range targetField.Validations {
+			validateFn, ok := data.TargetFieldValidations[validation]
+			if !ok {
+				return app.ErrFailedValidation(envelope{
+					"target_fields": "target field validation is not supported",
+				})
+			}
+			okResult, err := validateFn(targetField.UserValue, targetField.Label)
+			if err != nil || !okResult {
+				message := "target field validation failed"
+				if err != nil {
+					message = err.Error()
+				}
+				return app.ErrFailedValidation(envelope{
+					"target_fields": message,
+				})
+			}
+		}
+	}
+
+	return nil
+}
+
+func (app *application) validateCrossTargetFields(crossTargetFields []*data.CrossTargetField, targetFields []*data.TargetField) error {
+	if len(crossTargetFields) == 0 {
+		return nil
+	}
+
+	targetFieldValues := make(map[string]string, len(targetFields))
+	for _, targetField := range targetFields {
+		targetFieldValues[targetField.ID] = targetField.UserValue
+	}
+
+	for _, crossField := range crossTargetFields {
+		if strings.TrimSpace(string(crossField.Validation)) == "" {
+			return app.ErrFailedValidation(envelope{
+				"cross_target_fields": "cross target field validation is required",
+			})
+		}
+
+		if len(crossField.TargetFieldIds) != 2 {
+			return app.ErrFailedValidation(envelope{
+				"cross_target_fields": "mobile_legends_account validation requires exactly 2 target fields",
+			})
+		}
+
+		params := make([]string, 0, len(crossField.TargetFieldIds))
+		for _, targetFieldID := range crossField.TargetFieldIds {
+			value, found := targetFieldValues[targetFieldID]
+			if !found {
+				return app.ErrFailedValidation(envelope{
+					"cross_target_fields": fmt.Sprintf("target field with id %s is not found for cross validation", targetFieldID),
+				})
+			}
+			params = append(params, value)
+		}
+
+		crossField.Values = params
+		validateFn, ok := data.CrossTargetFieldValidations[crossField.Validation]
+		if !ok {
+			return app.ErrFailedValidation(envelope{
+				"cross_target_fields": "cross target field validation is not supported",
+			})
+		}
+		okResult, err := validateFn(params...)
+		if err != nil || !okResult {
+			message := "cross target field validation failed"
+			if err != nil {
+				message = err.Error()
+			}
+			return app.ErrFailedValidation(envelope{
+				"cross_target_fields": message,
+			})
+		}
 	}
 
 	return nil
 }
 
 func (app *application) resolveOrderPaymentMethod(order *data.Order, input dto.CreateOrderRequest) error {
+	if input.OrderPaymentMethod == nil || input.OrderPaymentMethod.ID == 0 {
+		return app.ErrFailedValidation(envelope{
+			"order_payment_method.id": "payment method is required",
+		})
+	}
+
 	// Ambil payment method dari database.
 	paymentMethod, err := app.models.PaymentMethods.GetOneByID(input.OrderPaymentMethod.ID)
 	if err != nil {
@@ -294,10 +391,19 @@ func (app *application) createOrderPaymentData(ctx *echo.Context, order *data.Or
 		pd.Data = data
 
 	default: // This is for manual and other providers.
-		pd.Data = &data.PaymentDetail{
-			Provider:      string(order.OrderPaymentMethod.Provider),
-			Amount:        int64(order.OrderPayment.TotalAmount),
-			StatusMessage: "MANUAL_CHECK",
+		if order.OrderPaymentMethod.Code == "BALANCE" {
+			pd.Data = &data.PaymentDetail{
+				Provider:      "balance",
+				Amount:        int64(order.OrderPayment.TotalAmount),
+				StatusMessage: "BALANCE_PAID",
+				StatusCode:    "BALANCE",
+			}
+		} else {
+			pd.Data = &data.PaymentDetail{
+				Provider:      string(order.OrderPaymentMethod.Provider),
+				Amount:        int64(order.OrderPayment.TotalAmount),
+				StatusMessage: "MANUAL_CHECK",
+			}
 		}
 	}
 

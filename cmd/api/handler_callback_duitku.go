@@ -77,8 +77,11 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 		IssuerCode:       input.IssuerCode,
 	}
 
+	app.logger.Info(app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "received callback"))
+
 	// Pastikan callback benar-benar berasal dari Duitku.
 	if !app.duitku.ValidateCallbackSignature(payload) {
+		app.logError(1, app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "invalid duitku callback signature"))
 		return app.ErrForbidden(app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "invalid duitku callback signature"))
 	}
 
@@ -197,11 +200,10 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 	if app.isDuitkuPaidStatus(transaction.StatusCode, transaction.StatusMessage) {
 		app.background(func() {
 			// log: starting provider topup processing
-			log := fmt.Sprintf("[Async] Starting top-up processing with provider: %s", order.OrderProvider.Name)
+			log := fmt.Sprintf("[Stage] Starting top-up processing with provider: %s", order.OrderProvider.Name)
 			app.appendOrderLogWithTerminal(order.ID, order.Invoice, "callbackDuitkuHandler", log)
 
 			switch strings.ToLower(order.OrderProvider.Name) {
-
 			case "digiflazz":
 				if err := app.processDigiflazzTopUp(order); err != nil {
 					msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to process digiflazz top up")
@@ -214,13 +216,13 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 					if err := app.models.Orders.UpdateOne(order); err != nil {
 						msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to update order status to failed after digiflazz top up failure")
 						app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
+						app.appendOrderLogDBOnly(order.ID, order.Invoice, "callbackDuitkuHandler", fmt.Sprintf("[ERROR] Failed to update order status after digiflazz top-up failure: %v", err))
 						return
 					}
 				}
 				return
 
 			case "manual":
-
 				if err := app.processManualTopUp(order); err != nil {
 					msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to process manual top up")
 					app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
@@ -232,10 +234,12 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 					if err := app.models.Orders.UpdateOne(order); err != nil {
 						msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to update order status to failed after manual top up failure")
 						app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
+						app.appendOrderLogDBOnly(order.ID, order.Invoice, "callbackDuitkuHandler", fmt.Sprintf("[ERROR] Failed to update order status after manual top-up failure: %v", err))
 						return
 					}
 				}
 				return
+
 			default:
 				msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "unknown product provider for top up processing")
 				app.logError(1, msg, slog.String("invoice", order.Invoice), slog.String("provider", order.OrderProvider.Name))
@@ -247,6 +251,7 @@ func (app *application) callbackDuitkuOrderHandler(ctx *echo.Context) error {
 				if err := app.models.Orders.UpdateOne(order); err != nil {
 					msg := app.stageTrack("callbackDuitkuHandler", payload.MerchantOrderID, "failed to update order status to failed after unknown provider")
 					app.logError(1, msg, slog.String("invoice", order.Invoice), slog.Any("error", err))
+					app.appendOrderLogDBOnly(order.ID, order.Invoice, "callbackDuitkuHandler", fmt.Sprintf("[ERROR] Failed to update order status after unknown provider: %v", err))
 				}
 				return
 			}
@@ -318,7 +323,10 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 		IssuerCode:       input.IssuerCode,
 	}
 
+	app.logger.Info(app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "received callback"))
+
 	if !app.duitku.ValidateCallbackSignature(payload) {
+		app.logError(1, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "invalid duitku callback signature"))
 		return app.ErrForbidden(app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "invalid duitku callback signature"))
 	}
 
@@ -333,6 +341,9 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 	log := fmt.Sprintf("[Duitku Callback] Status code: %s, Payment code: %s", payload.ResultCode, payload.PaymentCode)
 	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
+	log = "[Stage] Validating topup payment data"
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
 	if topup.TopupPayment == nil || topup.TopupPayment.PaymentData == nil {
 		log = "[ERROR] Topup payment data is missing"
 		app.appendTopupLogDBOnly(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
@@ -342,6 +353,9 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 		return app.ErrInternalServer(err, msg, ctx.Request())
 	}
 
+	log = "[Stage] Verifying transaction status from Duitku"
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
+
 	transaction, err := app.duitku.CheckTransaction(ctx.Request().Context(), payload.MerchantOrderID)
 	if err != nil {
 		log = fmt.Sprintf("[ERROR] Failed to verify transaction status: %v", err)
@@ -349,6 +363,9 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 
 		return app.ErrInternalServer(err, app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "failed to check duitku transaction"), ctx.Request())
 	}
+
+	log = "[Stage] Validating transaction amount"
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
 	amount, err := strconv.ParseInt(strings.TrimSpace(transaction.Amount), 10, 64)
 	if err != nil {
@@ -363,6 +380,9 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 
 		return app.ErrInternalServer(fmt.Errorf("duitku transaction amount mismatch: got %d want %d", amount, topup.TopupPayment.TotalAmount), app.stageTrack("callbackDuitkuTopUpHandler", payload.MerchantOrderID, "duitku transaction amount mismatch"), ctx.Request())
 	}
+
+	log = "[Stage] Merging callback data with payment record"
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
 	paymentData := topup.TopupPayment.PaymentData
 	if paymentData == nil {
@@ -411,6 +431,9 @@ func (app *application) callbackDuitkuTopUpHandler(ctx *echo.Context) error {
 		log = fmt.Sprintf("[Success] User balance credited amount=%d user_id=%d", topup.TopupPayment.BaseAmount, topup.TopupAccount.ReferenceID)
 		app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 	}
+
+	log = fmt.Sprintf("[Stage] Persisting topup status: %s", status)
+	app.appendTopupLogWihTerminal(topup.ID, topup.Invoice, "callbackDuitkuTopUpHandler", log)
 
 	if err := app.models.Topups.UpdateOne(topup); err != nil {
 		if err == data.ErrRecordNotFound {

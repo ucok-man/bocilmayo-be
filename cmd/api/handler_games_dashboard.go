@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
@@ -50,19 +51,25 @@ func (app *application) dashboardCreateGameHandler(ctx *echo.Context) error {
 		return err
 	}
 
+	if err := app.validateDashboardCrossTargetFields(input.TargetFields, input.CrossTargetFields); err != nil {
+		return err
+	}
+
 	// Build target fields
 	targetFields := app.buildDataTargetFields(input.TargetFields)
+	crossTargetFields := app.buildDataCrossTargetFields(input.CrossTargetFields)
 
 	slug := utility.Slugify(input.Name)
 
 	game := &data.Game{
-		Name:            input.Name,
-		Slug:            slug,
-		Provider:        input.Provider,
-		Description:     input.Description,
-		ImageLogo:       input.ImageLogo,
-		ImageBackground: input.ImageBackground,
-		TargetFields:    targetFields,
+		Name:              input.Name,
+		Slug:              slug,
+		Provider:          input.Provider,
+		Description:       input.Description,
+		ImageLogo:         input.ImageLogo,
+		ImageBackground:   input.ImageBackground,
+		TargetFields:      targetFields,
+		CrossTargetFields: crossTargetFields,
 	}
 
 	if err := app.models.Games.InsertOne(game); err != nil {
@@ -130,7 +137,7 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
-	if input.Name == nil && input.Provider == nil && input.Description == nil && input.ImageLogo == nil && input.ImageBackground == nil && input.TargetFields == nil && input.GameCategoryIDs == nil && input.GameGenreIDs == nil {
+	if input.Name == nil && input.Provider == nil && input.Description == nil && input.ImageLogo == nil && input.ImageBackground == nil && input.TargetFields == nil && input.CrossTargetFields == nil && input.GameCategoryIDs == nil && input.GameGenreIDs == nil {
 		return app.ErrFailedValidation(envelope{"body": "at least one field must be provided"})
 	}
 
@@ -179,6 +186,20 @@ func (app *application) dashboardPatchGameHandler(ctx *echo.Context) error {
 
 		targetFields := app.buildDataTargetFields(*input.TargetFields)
 		game.TargetFields = targetFields
+	}
+
+	if input.CrossTargetFields != nil {
+		targetFieldsForValidation := make([]dto.TargetFieldDTO, len(game.TargetFields))
+		for i, targetField := range game.TargetFields {
+			targetFieldsForValidation[i] = dto.TargetFieldDTO{ID: targetField.ID}
+		}
+
+		if err := app.validateDashboardCrossTargetFields(targetFieldsForValidation, *input.CrossTargetFields); err != nil {
+			return err
+		}
+
+		crossTargetFields := app.buildDataCrossTargetFields(*input.CrossTargetFields)
+		game.CrossTargetFields = crossTargetFields
 	}
 
 	if err := app.models.Games.UpdateOne(game); err != nil {
@@ -357,6 +378,10 @@ func (app *application) validateGameGenreIDs(genreIDs []int64, ctx *echo.Context
 }
 
 func (app *application) validateDashboardTargetFields(targetFields []dto.TargetFieldDTO) error {
+	if len(targetFields) == 0 {
+		return app.ErrFailedValidation(envelope{"target_fields": "at least one target field is required"})
+	}
+
 	seenIDs := make(map[string]struct{}, len(targetFields))
 
 	for i, tf := range targetFields {
@@ -387,6 +412,57 @@ func (app *application) validateDashboardTargetFields(targetFields []dto.TargetF
 			if _, ok := data.TargetFieldValidations[data.TargetFieldValidationKey(validation)]; !ok {
 				return app.ErrFailedValidation(envelope{"target_fields": fmt.Sprintf("%s.validations contains an invalid validation key", fieldPrefix)})
 			}
+		}
+	}
+
+	return nil
+}
+
+func (app *application) validateDashboardCrossTargetFields(targetFields []dto.TargetFieldDTO, crossTargetFields []dto.CrossTargetFieldDTO) error {
+	if len(crossTargetFields) == 0 {
+		return nil
+	}
+
+	validTargetFieldIDs := make(map[string]struct{}, len(targetFields))
+	for _, tf := range targetFields {
+		if tf.ID != "" {
+			validTargetFieldIDs[tf.ID] = struct{}{}
+		}
+	}
+
+	seenIDs := make(map[string]struct{}, len(crossTargetFields))
+
+	for i, cf := range crossTargetFields {
+		fieldPrefix := fmt.Sprintf("cross_target_fields[%d]", i)
+
+		if cf.ID != "" {
+			if _, ok := seenIDs[cf.ID]; ok {
+				return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.id must be unique", fieldPrefix)})
+			}
+			seenIDs[cf.ID] = struct{}{}
+		}
+
+		if strings.TrimSpace(cf.Validation) == "" {
+			return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.validation is required", fieldPrefix)})
+		}
+
+		if _, ok := data.CrossTargetFieldValidations[data.CrossTargetFieldValidationKey(cf.Validation)]; !ok {
+			return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.validation contains invalid validation key", fieldPrefix)})
+		}
+
+		if len(cf.TargetFieldIDs) != 2 {
+			return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.target_field_id must contain 2 ids", fieldPrefix)})
+		}
+
+		seenTargetFieldIDs := make(map[string]struct{}, len(cf.TargetFieldIDs))
+		for _, targetFieldID := range cf.TargetFieldIDs {
+			if _, ok := validTargetFieldIDs[targetFieldID]; !ok {
+				return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.target_field_id contains invalid id", fieldPrefix)})
+			}
+			if _, ok := seenTargetFieldIDs[targetFieldID]; ok {
+				return app.ErrFailedValidation(envelope{"cross_target_fields": fmt.Sprintf("%s.target_field_id must be unique", fieldPrefix)})
+			}
+			seenTargetFieldIDs[targetFieldID] = struct{}{}
 		}
 	}
 
@@ -429,4 +505,29 @@ func (app *application) buildDataTargetFields(inputTargetFields []dto.TargetFiel
 	}
 
 	return targetFields
+}
+
+func (app *application) buildDataCrossTargetFields(inputCrossTargetFields []dto.CrossTargetFieldDTO) []*data.CrossTargetField {
+	if len(inputCrossTargetFields) == 0 {
+		return nil
+	}
+
+	crossTargetFields := make([]*data.CrossTargetField, len(inputCrossTargetFields))
+
+	for i, cf := range inputCrossTargetFields {
+		id := cf.ID
+		if id == "" {
+			id = uuid.New().String()
+		}
+
+		crossTargetFields[i] = &data.CrossTargetField{
+			ID:             id,
+			Description:    cf.Description,
+			Validation:     data.CrossTargetFieldValidationKey(cf.Validation),
+			TargetFieldIds: cf.TargetFieldIDs,
+			Values:         cf.Value,
+		}
+	}
+
+	return crossTargetFields
 }
