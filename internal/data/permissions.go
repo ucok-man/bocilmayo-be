@@ -73,6 +73,31 @@ func (m PermissionModel) HasPermission(target PermissionType, role []*Role) (boo
 	return hasPermission, nil
 }
 
+func (m PermissionModel) HasAnyPermission(target []PermissionType, role []*Role) (bool, error) {
+	query := `
+	select count(*) > 0
+	from permissions p
+	join role_permission_mappings rpm on rpm.permission_id = p.id
+	where rpm.role_id = any($1) and p.code = any($2)`
+
+	var hasPermission bool
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	roleIds := make([]int64, len(role))
+	for i, r := range role {
+		roleIds[i] = r.ID
+	}
+
+	err := m.db.QueryRowContext(ctx, query, pq.Array(roleIds), pq.Array(target)).Scan(&hasPermission)
+	if err != nil {
+		return false, err
+	}
+
+	return hasPermission, nil
+}
+
 func (m PermissionModel) GetOneByID(id int64) (*Permission, error) {
 	query := `select id, created_at, updated_at, version, code, description from permissions where id = $1`
 

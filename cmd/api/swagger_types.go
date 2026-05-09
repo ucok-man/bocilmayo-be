@@ -93,7 +93,8 @@ type swaggerHealthcheckResponse struct {
 
 // swaggerUserResponse is the response body for POST /signup.
 type swaggerUserResponse struct {
-	User swaggerUser `json:"user"`
+	User            swaggerUser `json:"user"`
+	ActivationToken string      `json:"activation_token" example:"act_123abc"`
 }
 
 // swaggerUser represents a user in API responses.

@@ -20,10 +20,8 @@ import (
 // @Failure 401 {object} swagger401ErrorEnvelope
 // @Router      /users/me [get]
 func (app *application) frontGetOneOwnProfileHandler(ctx *echo.Context) error {
-	currentUser := app.contextGetUser(ctx)
-	if currentUser.IsAnonymous() {
-		return app.ErrAuthenticationRequired()
-	}
+	session := app.contextGetSession(ctx)
+	currentUser := session.User
 
 	return ctx.JSON(http.StatusOK, envelope{"user": currentUser})
 }

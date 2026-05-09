@@ -127,15 +127,20 @@ func GenerateOTP(digits int) (string, error) {
 	return fmt.Sprintf("%0*s", digits, n.String()), nil
 }
 
-// GenerateToken generates a random token by creating a UUID v4 and hashing it with SHA-256.
+// GenerateRandomToken generates a random token by creating a UUID v4
 // Returns the hex-encoded hash string (64 characters).
-func GenerateToken() (string, error) {
+func GenerateRandomToken() (string, error) {
 	id, err := uuid.NewRandom()
 	if err != nil {
 		return "", fmt.Errorf("failed to generate token: %w", err)
 	}
-	hash := sha256.Sum256([]byte(id.String()))
-	return hex.EncodeToString(hash[:]), nil
+	return id.String(), nil
+}
+
+// HashToken hashes the given token string using SHA-256 and returns the hex-encoded hash.
+func HashToken(token string) string {
+	hash := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(hash[:])
 }
 
 /* ------------------------- Retry Systems ------------------------ */

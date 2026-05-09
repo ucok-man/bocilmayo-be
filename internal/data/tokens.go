@@ -17,12 +17,13 @@ const (
 )
 
 type Token struct {
-	ID        int64     `json:"id"`
-	UserID    int64     `json:"user_id"`
-	Expiry    time.Time `json:"expiry"`
-	Scope     Scope     `json:"scope"`
-	Value     string    `json:"value"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         int64     `json:"id"`
+	UserID     int64     `json:"user_id"`
+	Expiry     time.Time `json:"expiry"`
+	Scope      Scope     `json:"scope"`
+	ValueHash  string    `json:"-"`
+	ValuePlain string    `json:"value,omitempty"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 type TokenModel struct {
@@ -37,10 +38,11 @@ func (m TokenModel) NewOTPToken(userID int64, ttl time.Duration, scope Scope) (*
 	}
 
 	token := &Token{
-		UserID: userID,
-		Value:  otp,
-		Expiry: time.Now().Add(ttl),
-		Scope:  scope,
+		UserID:     userID,
+		ValuePlain: otp,
+		ValueHash:  utility.HashToken(otp),
+		Expiry:     time.Now().Add(ttl),
+		Scope:      scope,
 	}
 
 	err = m.InsertOne(token)
@@ -52,16 +54,17 @@ func (m TokenModel) NewOTPToken(userID int64, ttl time.Duration, scope Scope) (*
 }
 
 func (m TokenModel) NewRandomToken(userID int64, ttl time.Duration, scope Scope) (*Token, error) {
-	tokenValue, err := utility.GenerateToken()
+	tokenValue, err := utility.GenerateRandomToken()
 	if err != nil {
 		return nil, err
 	}
 
 	token := &Token{
-		UserID: userID,
-		Value:  tokenValue,
-		Expiry: time.Now().Add(ttl),
-		Scope:  scope,
+		UserID:     userID,
+		ValuePlain: tokenValue,
+		ValueHash:  utility.HashToken(tokenValue),
+		Expiry:     time.Now().Add(ttl),
+		Scope:      scope,
 	}
 
 	err = m.InsertOne(token)
@@ -75,7 +78,7 @@ func (m TokenModel) NewRandomToken(userID int64, ttl time.Duration, scope Scope)
 func (m TokenModel) InsertOne(token *Token) error {
 	query := `insert into tokens (user_id, value, expiry, scope) values ($1, $2, $3, $4) returning id, created_at`
 
-	args := []any{token.UserID, token.Value, token.Expiry, token.Scope}
+	args := []any{token.UserID, token.ValueHash, token.Expiry, token.Scope}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -88,16 +91,19 @@ func (m TokenModel) InsertOne(token *Token) error {
 	return nil
 }
 
-func (m TokenModel) GetOneForUser(scope Scope, userID int64, tokenValue string) (*Token, error) {
-	query := `select id, user_id, value, expiry, scope, created_at from tokens where user_id = $1 and scope = $2 and value = $3 and expiry > now()`
+func (m TokenModel) GetOneForUser(scope Scope, userID int64, tokenPlain string) (*Token, error) {
+	tokenHash := utility.HashToken(tokenPlain)
+
+	query := `select id, user_id, value, expiry, scope, created_at from tokens 
+	where user_id = $1 and scope = $2 and value = $3 and expiry > now()`
 
 	var token Token
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	err := m.db.QueryRowContext(ctx, query, userID, scope, tokenValue).Scan(
-		&token.ID, &token.UserID, &token.Value, &token.Expiry, &token.Scope, &token.CreatedAt,
+	err := m.db.QueryRowContext(ctx, query, userID, scope, tokenHash).Scan(
+		&token.ID, &token.UserID, &token.ValueHash, &token.Expiry, &token.Scope, &token.CreatedAt,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -106,6 +112,32 @@ func (m TokenModel) GetOneForUser(scope Scope, userID int64, tokenValue string) 
 		return nil, err
 	}
 
+	token.ValuePlain = tokenPlain
+	return &token, nil
+}
+
+func (m TokenModel) GetOneByValue(scope Scope, tokenPlain string) (*Token, error) {
+	tokenHash := utility.HashToken(tokenPlain)
+
+	query := `select id, user_id, value, expiry, scope, created_at from tokens 
+	where scope = $1 and value = $2 and expiry > now()`
+
+	var token Token
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	err := m.db.QueryRowContext(ctx, query, scope, tokenHash).Scan(
+		&token.ID, &token.UserID, &token.ValueHash, &token.Expiry, &token.Scope, &token.CreatedAt,
+	)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrRecordNotFound
+		}
+		return nil, err
+	}
+
+	token.ValuePlain = tokenPlain
 	return &token, nil
 }
 
@@ -136,7 +168,7 @@ func (m TokenModel) GetManyForUser(scope Scope, userID int64) ([]*Token, error) 
 	for rows.Next() {
 		var token Token
 		err := rows.Scan(
-			&token.ID, &token.UserID, &token.Value, &token.Expiry, &token.Scope, &token.CreatedAt,
+			&token.ID, &token.UserID, &token.ValueHash, &token.Expiry, &token.Scope, &token.CreatedAt,
 		)
 		if err != nil {
 			return nil, err

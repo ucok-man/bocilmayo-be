@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
@@ -56,26 +55,28 @@ func (app *application) withCORS() echo.MiddlewareFunc {
 	})
 }
 
-func (app *application) withCheckAuthentication() echo.MiddlewareFunc {
+func (app *application) withCheckAuthenticationByCookie(cookieName string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
-			ctx.Response().Header().Add("Vary", "Authorization")
+			ctx.Response().Header().Add("Vary", "Cookie")
 
-			// Check for the presence of the Authorization header and extract the token, if present. If no header is provided, set the user in the context to an anonymous user and allow the request to proceed.
-			authHeader := ctx.Request().Header.Get("Authorization")
-			if authHeader == "" {
-				app.contextSetUser(ctx, data.AnonymousUser)
+			cookie, err := ctx.Cookie(cookieName)
+			if err != nil || cookie.Value == "" {
+				app.contextSetSession(ctx, data.AnonymousUser, nil, SessionScopeAnonymus)
 				return next(ctx)
 			}
 
-			parts := strings.SplitN(authHeader, " ", 2)
-			if len(parts) != 2 || parts[0] != "Bearer" || parts[1] == "" {
-				return app.ErrInvalidAuthenticationToken()
+			authToken, err := app.models.Tokens.GetOneByValue(data.ScopeAuthentication, cookie.Value)
+			if err != nil {
+				switch {
+				case errors.Is(err, data.ErrRecordNotFound):
+					return app.ErrInvalidAuthenticationToken()
+				default:
+					return app.ErrInternalServer(err, "[withAuthentication] failed to get token by value", ctx.Request())
+				}
 			}
 
-			tokenValue := parts[1]
-
-			user, err := app.models.Users.GetOneForToken(data.ScopeAuthentication, tokenValue)
+			user, err := app.models.Users.GetOneForToken(data.ScopeAuthentication, authToken.ValuePlain)
 			if err != nil {
 				switch {
 				case errors.Is(err, data.ErrRecordNotFound):
@@ -90,16 +91,40 @@ func (app *application) withCheckAuthentication() echo.MiddlewareFunc {
 				return app.ErrInternalServer(err, "[withAuthentication] failed to get roles for user", ctx.Request())
 			}
 
-			app.contextSetUser(ctx, user)
+			var sessionScope SessionScope
+
+			isFrontScope, err := app.models.Permissions.HasPermission(data.PermFrontSignIn, user.Roles)
+			if err != nil {
+				return app.ErrInternalServer(err, "[withAuthentication] failed to check permissions for user", ctx.Request())
+			}
+
+			isDashboardScope, err := app.models.Permissions.HasPermission(data.PermDashboardSignIn, user.Roles)
+			if err != nil {
+				return app.ErrInternalServer(err, "[withAuthentication] failed to check permissions for user", ctx.Request())
+			}
+
+			switch {
+			case isFrontScope && isDashboardScope:
+				sessionScope = SessionScopeAll
+			case isFrontScope:
+				sessionScope = SessionScopeFront
+			case isDashboardScope:
+				sessionScope = SessionScopeDashboard
+			default:
+				sessionScope = SessionScopeAnonymus
+			}
+
+			app.contextSetSession(ctx, user, authToken, sessionScope)
 			return next(ctx)
 		}
 	}
 }
 
-func (app *application) withRequeireAuthentication() echo.MiddlewareFunc {
+func (app *application) withRequireAuthentication() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
-			user := app.contextGetUser(ctx)
+			session := app.contextGetSession(ctx)
+			user := session.User
 
 			if user.IsAnonymous() {
 				return app.ErrAuthenticationRequired()
@@ -112,7 +137,9 @@ func (app *application) withRequeireAuthentication() echo.MiddlewareFunc {
 func (app *application) withRequireVerifiedUser() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
-			user := app.contextGetUser(ctx)
+			session := app.contextGetSession(ctx)
+			user := session.User
+
 			if user.IsAnonymous() {
 				return app.ErrAuthenticationRequired()
 			}
@@ -128,7 +155,9 @@ func (app *application) withRequireVerifiedUser() echo.MiddlewareFunc {
 func (app *application) withRequiredPermission(permission data.PermissionType) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
-			user := app.contextGetUser(ctx)
+			session := app.contextGetSession(ctx)
+			user := session.User
+
 			hasPermission, err := app.models.Permissions.HasPermission(permission, user.Roles)
 			if err != nil {
 				return app.ErrInternalServer(err, "[withRequiredPermission] failed to check permissions", ctx.Request())

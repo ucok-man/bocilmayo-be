@@ -212,6 +212,14 @@ func (app *application) ErrInvalidCredentials() error {
 		"invalid authentication credentials")
 }
 
+func (app *application) ErrUnauthorized(message ...string) error {
+	msg := "you are not authorized to access this resource"
+	if len(message) > 0 && message[0] != "" {
+		msg = message[0]
+	}
+	return newAppError(http.StatusUnauthorized, ErrCodeInvalidCredentials, msg)
+}
+
 func (app *application) ErrForbidden(message ...string) error {
 	msg := "you do not have access this resource"
 	if len(message) > 0 && message[0] != "" {

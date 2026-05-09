@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx"
+	"github.com/ucok-man/bocilmayo-backend/internal/utility"
 )
 
 var AnonymousUser = &User{}
@@ -147,6 +148,8 @@ func (m UserModel) GetOneByPhoneNumber(phoneNumber, countryCode string) (*User, 
 }
 
 func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error) {
+	tokenHash := utility.HashToken(tokenValue)
+
 	query := `
 	select u.id, u.created_at, u.updated_at, u.is_active, u.version,
 	u.username, u.password, u.image, u.phone_number, u.country_code, u.verified, u.balance
@@ -158,7 +161,7 @@ func (m UserModel) GetOneForToken(scope Scope, tokenValue string) (*User, error)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	err := m.db.QueryRowContext(ctx, query, tokenValue, scope).Scan(
+	err := m.db.QueryRowContext(ctx, query, tokenHash, scope).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt, &user.IsActive, &user.Version,
 		&user.Username, &user.Password.hash, &user.Image, &user.PhoneNumber, &user.CountryCode, &user.Verified, &user.Balance,
 	)

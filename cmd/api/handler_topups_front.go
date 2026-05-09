@@ -30,10 +30,8 @@ import (
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /topups [post]
 func (app *application) frontCreateTopupHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
-	if user.IsAnonymous() {
-		return app.ErrAuthenticationRequired()
-	}
+	session := app.contextGetSession(ctx)
+	user := session.User
 
 	var input dto.CreateTopupRequest
 	if err := ctx.Bind(&input); err != nil {
@@ -152,7 +150,8 @@ func (app *application) frontCreateTopupHandler(ctx *echo.Context) error {
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /topups/{id} [get]
 func (app *application) frontGetOneOwnIdTopupHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	session := app.contextGetSession(ctx)
+	user := session.User
 
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -195,10 +194,8 @@ func (app *application) frontGetOneOwnIdTopupHandler(ctx *echo.Context) error {
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /topups [get]
 func (app *application) frontGetAllOwnTopupsHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
-	if user.IsAnonymous() {
-		return app.ErrAuthenticationRequired()
-	}
+	session := app.contextGetSession(ctx)
+	user := session.User
 
 	var input dto.FrontGetAllTopupsQueryDTO
 	if err := ctx.Bind(&input); err != nil {

@@ -62,7 +62,9 @@ func (app *application) dashboardGetOneIdOrderHandler(ctx *echo.Context) error {
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /dashboard/orders [get]
 func (app *application) dashboardGetAllOrdersHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	session := app.contextGetSession(ctx)
+	user := session.User
+
 	if user.IsAnonymous() {
 		return app.ErrAuthenticationRequired()
 	}

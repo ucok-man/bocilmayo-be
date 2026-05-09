@@ -27,7 +27,9 @@ import (
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /orders [get]
 func (app *application) frontGetAllOwnOrderHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	session := app.contextGetSession(ctx)
+	user := session.User
+
 	if user.IsAnonymous() {
 		return app.ErrAuthenticationRequired()
 	}
@@ -133,7 +135,8 @@ func (app *application) frontGetAllOwnOrderHandler(ctx *echo.Context) error {
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /orders/{id} [get]
 func (app *application) frontGetOneOwnIdOrderHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	session := app.contextGetSession(ctx)
+	user := session.User
 
 	id, err := strconv.ParseInt(strings.TrimSpace(ctx.Param("id")), 10, 64)
 	if err != nil || id < 1 {
@@ -206,7 +209,8 @@ func (app *application) frontGetOneInvoiceOrderHandler(ctx *echo.Context) error 
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /orders [post]
 func (app *application) frontCreateOrderHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
+	session := app.contextGetSession(ctx)
+	user := session.User
 
 	// Baca payload request dari client.
 	var input dto.CreateOrderRequest

@@ -21,7 +21,7 @@ func (app *application) routes() http.Handler {
 	ec.Use(app.withRecover())
 	ec.Use(app.withCORS())
 	ec.Use(app.withRequestLogger())
-	ec.Use(app.withCheckAuthentication())
+	ec.Use(app.withCheckAuthenticationByCookie(SESSION_COOKIE_NAME))
 
 	v1 := ec.Group("/api/v1")
 
@@ -29,27 +29,32 @@ func (app *application) routes() http.Handler {
 	v1.FileFS("/swagger.yaml", "docs/swagger.yaml", swaggerFile)
 	v1.GET("/docs", app.serveSwaggerUI)
 
-	// Health Routes
+	/* ---------------------- Health check route ---------------------- */
 	v1.GET("/healthcheck", app.healthcheckHandler)
+
+	/* ------------------------ Callback Routes ----------------------- */
 	v1.POST("/callback/duitku/topup", app.callbackDuitkuTopUpHandler)
 	v1.POST("/callback/duitku/order", app.callbackDuitkuOrderHandler)
 	v1.POST("/callback/digiflazz/:invoice", app.callbackDigiflazzHandler)
 
-	/* ------------------------- Asset routes ------------------------- */
 	common := v1.Group("")
+
+	/* ------------------------- Asset routes ------------------------- */
 	common.POST("/assets/images", app.commonUploadImageHandler)
 	common.DELETE("/assets/images", app.commonDeleteImageHandler)
 
+	/* -------------------------- Auth Routes ------------------------- */
+	common.POST("/signup", app.frontSignUpHandler)
+	common.POST("/verify-account", app.frontVerifyAccountHandler)
+	common.POST("/signin", app.frontSignInHandler)
+	common.POST("/dashboard/signin", app.dashboardSignInHandler)
+	common.POST("/request-otp", app.frontRequestOTPHandler)
+	common.POST("/reset-password", app.frontResetPasswordHandler)
+	common.POST("/get-session", app.commonGetSessionHandler)
+	common.POST("/signout", app.commonSignOutHandler, app.withRequireAuthentication())
+
 	/* ---------------------- Front Public Routes --------------------- */
 	frontPublic := v1.Group("")
-
-	// Auth Routes
-	frontPublic.POST("/signup", app.frontSignUpHandler)
-	frontPublic.POST("/signin", app.frontSignInHandler)
-	frontPublic.POST("/activate-account", app.frontActivateAccountHandler)
-	frontPublic.POST("/request-otp", app.frontRequestOTPHandler)
-	frontPublic.POST("/request-password", app.frontRequestPasswordHandler)
-	frontPublic.POST("/reset-password", app.frontResetPasswordHandler)
 
 	// Games Routes
 	frontPublic.GET("/games", app.commonGetManyGamesHandler)
@@ -85,13 +90,10 @@ func (app *application) routes() http.Handler {
 
 	/* --------------------- Front Private Routes --------------------- */
 	frontPrivate := v1.Group("")
-	frontPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
-
-	// Auth routes
-	frontPrivate.POST("/signout", app.signOutHandler)
+	frontPrivate.Use(app.withRequireAuthentication())
+	frontPrivate.Use(app.withRequireVerifiedUser())
 
 	// Users routes
-	frontPrivate.GET("/users/me", app.frontGetOneOwnProfileHandler)
 	frontPrivate.PATCH("/user/:id", app.frontPatchUserHandler)
 
 	// Topups routes
@@ -103,18 +105,12 @@ func (app *application) routes() http.Handler {
 	frontPrivate.GET("/orders", app.frontGetAllOwnOrderHandler)
 	frontPrivate.GET("/orders/:id", app.frontGetOneOwnIdOrderHandler)
 
-	/* -------------------- Dashboard Public Routes ------------------- */
-	dashboardPublic := v1.Group("/dashboard")
-
-	// Auth routes
-	dashboardPublic.POST("/signin", app.dashboardSignInHandler)
-
 	/* ------------------- Dashboard Private Routes ------------------- */
 	dashboardPrivate := v1.Group("/dashboard")
-	dashboardPrivate.Use(app.withRequeireAuthentication(), app.withRequireVerifiedUser())
+	dashboardPrivate.Use(app.withRequireAuthentication())
+	dashboardPrivate.Use(app.withRequireVerifiedUser())
 
-	// Auth Routes
-	dashboardPrivate.POST("/signout", app.signOutHandler)
+	// Statistics Routes
 	dashboardPrivate.GET("/statistik", app.dashboardGetStatistikHandler)
 
 	// Roles Routes

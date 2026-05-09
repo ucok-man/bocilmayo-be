@@ -39,11 +39,13 @@ type TokenModeler interface {
 	InsertOne(token *Token) error
 	DeleteManyForUser(scope Scope, userID int64) error
 	GetOneForUser(scope Scope, userID int64, tokenValue string) (*Token, error)
+	GetOneByValue(scope Scope, tokenValue string) (*Token, error)
 	GetManyForUser(scope Scope, userID int64) ([]*Token, error)
 }
 
 type PermissionModeler interface {
 	HasPermission(target PermissionType, role []*Role) (bool, error)
+	HasAnyPermission(targets []PermissionType, role []*Role) (bool, error)
 	GetOneByID(id int64) (*Permission, error)
 	GetMany(params QueryOptions) ([]*Permission, error)
 	GetManyForRole(roleId int64) ([]*Permission, error)

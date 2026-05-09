@@ -73,7 +73,7 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 		return app.ErrInternalServer(err, "[frontSignUpHandler] failed to assign role for user", ctx.Request())
 	}
 
-	token, err := app.models.Tokens.NewOTPToken(user.ID, 15*time.Minute, data.ScopeOTPActivation)
+	otpToken, err := app.models.Tokens.NewOTPToken(user.ID, 15*time.Minute, data.ScopeOTPActivation)
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontSignUpHandler] failed to create OTP token", ctx.Request())
 	}
@@ -81,8 +81,8 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 	app.background(func() {
 		message, err := app.renderMessageTemplate("user-otp-signup.tmpl", envelope{
 			"Username":     user.Username,
-			"OTP":          token.Value,
-			"OTPExpiresAt": token.Expiry,
+			"OTP":          otpToken.ValuePlain,
+			"OTPExpiresAt": otpToken.Expiry,
 		})
 		if err != nil {
 			app.logger.Error("failed to render signup OTP template", "error", err, "user_id", user.ID)
@@ -112,8 +112,8 @@ func (app *application) frontSignUpHandler(ctx *echo.Context) error {
 // @Failure 422 {object} swagger422ErrorEnvelope
 // @Failure 500 {object} swagger500ErrorEnvelope
 // @Router      /activate-account [post]
-func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
-	var dto dto.FrontActivateAccountDTO
+func (app *application) frontVerifyAccountHandler(ctx *echo.Context) error {
+	var dto dto.FrontVerifyAccountDTO
 	if err := ctx.Bind(&dto); err != nil {
 		return app.ErrBadRequest(err.Error())
 	}
@@ -122,18 +122,14 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
-	token, err := app.models.Tokens.GetOneForUser(data.ScopeOTPActivation, dto.UserID, dto.OTPCode)
+	_, err := app.models.Tokens.GetOneForUser(data.ScopeOTPActivation, dto.UserID, dto.OTPCode)
 	if err != nil {
 		switch {
 		case errors.Is(err, data.ErrRecordNotFound):
 			return app.ErrInvalidOTPCode()
 		default:
-			return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to get OTP token for user", ctx.Request())
+			return app.ErrInternalServer(err, "[frontVerifyAccountHandler] failed to get OTP token for user", ctx.Request())
 		}
-	}
-
-	if token.Value != dto.OTPCode {
-		return app.ErrInvalidOTPCode()
 	}
 
 	user, err := app.models.Users.GetOneByID(dto.UserID)
@@ -142,7 +138,7 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 		case errors.Is(err, data.ErrRecordNotFound):
 			return app.ErrNotFoundRecord()
 		default:
-			return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to get user by id", ctx.Request())
+			return app.ErrInternalServer(err, "[frontVerifyAccountHandler] failed to get user by id", ctx.Request())
 		}
 	}
 
@@ -156,6 +152,22 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to delete OTP tokens for user", ctx.Request())
 	}
+
+	authToken, err := app.models.Tokens.NewRandomToken(user.ID, 24*time.Hour, data.ScopeAuthentication)
+	if err != nil {
+		return app.ErrInternalServer(err, "[frontActivateAccountHandler] failed to create authentication token", ctx.Request())
+	}
+
+	// set cookie
+	ctx.SetCookie(&http.Cookie{
+		Name:     SESSION_COOKIE_NAME,
+		Value:    authToken.ValuePlain,
+		Expires:  authToken.Expiry,
+		HttpOnly: true,
+		Secure:   app.config.Env == "production",
+		SameSite: http.SameSiteLaxMode,
+		Path:     "/",
+	})
 
 	message, err := app.renderMessageTemplate("user-welcome.tmpl", envelope{
 		"Username": user.Username,
@@ -171,7 +183,7 @@ func (app *application) frontActivateAccountHandler(ctx *echo.Context) error {
 		}
 	})
 
-	return ctx.JSON(http.StatusOK, envelope{"message": "Account verified successfully"})
+	return ctx.JSON(http.StatusOK, envelope{"user": user, "message": "Account verified successfully"})
 }
 
 // frontSignInHandler godoc
@@ -214,27 +226,18 @@ func (app *application) frontRequestOTPHandler(ctx *echo.Context) error {
 		return app.ErrFailedValidation(err)
 	}
 
-	valid, err := app.fonnte.ValidatePhoneNumber(dto.PhoneNumber, dto.CountryCode)
-	if err != nil {
-		return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to validate phone number with fonnte", ctx.Request())
-	}
-
-	if !valid {
-		return app.ErrFailedValidation(envelope{"phone_number": "invalid phone number"})
-	}
-
-	user, err := app.models.Users.GetOneByPhoneNumber(dto.PhoneNumber, dto.CountryCode)
+	user, err := app.models.Users.GetOneByUsername(dto.Username)
 	if err != nil {
 		switch {
 		case errors.Is(err, data.ErrRecordNotFound):
 			return app.ErrNotFoundRecord()
 		default:
-			return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to get user by phone number", ctx.Request())
+			return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to get user by username", ctx.Request())
 		}
 	}
 
 	if user.IsVerified() {
-		return app.ErrFailedValidation(envelope{"phone_number": "user with this phone number is already verified"})
+		return app.ErrFailedValidation(envelope{"username": "user with this username is already verified"})
 	}
 
 	user.Roles, err = app.models.Roles.GetManyForUser(user.ID)
@@ -251,57 +254,19 @@ func (app *application) frontRequestOTPHandler(ctx *echo.Context) error {
 		return app.ErrNotFoundRecord()
 	}
 
-	token, err := app.models.Tokens.NewOTPToken(user.ID, 15*time.Minute, data.Scope(dto.Scope))
+	otpToken, err := app.models.Tokens.NewOTPToken(user.ID, 15*time.Minute, data.Scope(dto.Scope))
 	if err != nil {
 		return app.ErrInternalServer(err, "[frontRequestOTPHandler] failed to create OTP token", ctx.Request())
 	}
 
 	app.background(func() {
-		res, err := app.fonnte.SendOTPMessage(user.PhoneNumber, user.CountryCode, token.Value, data.Scope(dto.Scope))
+		res, err := app.fonnte.SendOTPMessage(user.PhoneNumber, user.CountryCode, otpToken.ValuePlain, data.Scope(dto.Scope))
 		if err != nil {
 			app.logger.Error("failed to send OTP message", "error", err, "response", res, "user_id", user.ID)
 		}
 	})
 
 	return ctx.JSON(http.StatusOK, envelope{"message": "OTP sent successfully"})
-}
-
-// frontRequestPasswordHandler godoc
-// @Summary     Request Password Reset OTP
-// @Description Send password reset OTP to authenticated user WhatsApp number
-// @Tags        Auth
-// @Produce     json
-// @Security    BearerAuth
-// @Success     200 {object} swaggerMessageResponse
-// @Failure 401 {object} swagger401ErrorEnvelope
-// @Failure 500 {object} swagger500ErrorEnvelope
-// @Router      /request-password [post]
-func (app *application) frontRequestPasswordHandler(ctx *echo.Context) error {
-	user := app.contextGetUser(ctx)
-
-	token, err := app.models.Tokens.NewOTPToken(user.ID, 15*time.Minute, data.ScopePasswordReset)
-	if err != nil {
-		return app.ErrInternalServer(err, "[frontRequestPasswordHandler] failed to create OTP token", ctx.Request())
-	}
-
-	app.background(func() {
-		message, err := app.renderMessageTemplate("user-otp-password-reset.tmpl", envelope{
-			"Username":     user.Username,
-			"OTP":          token.Value,
-			"OTPExpiresAt": token.Expiry,
-		})
-		if err != nil {
-			app.logger.Error("failed to render password reset OTP template", "error", err, "user_id", user.ID)
-			return
-		}
-
-		res, err := app.fonnte.SendTextMessage(user.PhoneNumber, message, user.CountryCode)
-		if err != nil {
-			app.logger.Error("failed to send password reset OTP message", "error", err, "response", res, "user_id", user.ID)
-		}
-	})
-
-	return ctx.JSON(http.StatusOK, envelope{"message": "Password reset OTP sent successfully"})
 }
 
 // frontResetPasswordHandler godoc
